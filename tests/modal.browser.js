@@ -1,0 +1,85 @@
+'use strict';
+// Test the actual browser controller against a disposable local HTTP fixture.
+const assert=require('node:assert/strict');
+const http=require('node:http');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const baseNow=()=>Math.floor(Date.now()/1000);
+const sample=()=>({
+    notice:{id:5,revision:1,start:baseNow()-60,end:baseNow()+3600,language:'Bulgarian',
+        title:'Празнично работно време',intro:'<img src=x onerror=alert(1)>',outro:'Весели празници!',button:'Разбрах',
+        locations:[{title:'Магазин София',days:[{date:'2026-12-24',mode:'custom',note:'',intervals:[['09:00','12:00'],['13:00','18:00']]},{date:'2026-12-25',mode:'closed',note:'',intervals:[]}]}]},
+    requestedLanguage:'Bulgarian',serverNow:baseNow(),settings:{enabled:1,frequency:'session',frequency_hours:24,dismissal_per_language:1,reopen_on_revision:1,delay_seconds:0,modal_width:640,modal_background:'#ffffff',modal_text:'#1f2937',button_background:'#1d4ed8',button_text:'#ffffff'},
+    labels:{title:'Празнично работно време',close:'Затвори',ok:'Разбрах',closed:'Неработен ден',normal:'Стандартно работно време'}
+});
+let payload=sample(), calls=0;
+const assets={'/modal.js':'js/modal.js','/dismissal.js':'js/dismissal.js','/modal.css':'css/modal.css','/icons.svg':'images/icons.svg'};
+const server=http.createServer((req,res)=>{
+    const u=new URL(req.url,'http://localhost');
+    if(u.pathname==='/public.php'){
+        calls++;
+        assert.equal(u.searchParams.get('hh_language'),'Bulgarian');
+        res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
+        res.end(JSON.stringify({...payload,serverNow:baseNow()}));return;
+    }
+    if(assets[u.pathname]){
+        const type=u.pathname.endsWith('.js')?'application/javascript':u.pathname.endsWith('.css')?'text/css':'image/svg+xml';
+        res.writeHead(200,{'Content-Type':type});res.end(fs.readFileSync(path.join(root,assets[u.pathname])));return;
+    }
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+    res.end('<!doctype html><html lang="bg"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/modal.css"><main><button id="outside">Друг бутон</button><button data-probg-hh-open hidden></button></main><script>window.ProBGHolidayHoursConfig={endpoint:"/public.php",sprite:"/icons.svg",language:"Bulgarian"}</script><script src="/dismissal.js"></script><script src="/modal.js"></script></html>');
+});
+(async()=>{
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    const url='http://127.0.0.1:'+server.address().port;
+    let browser;
+    try {
+        browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}: {});
+        const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+        const page=await context.newPage();
+        const errors=[];page.on('pageerror',e=>errors.push(e.message));
+        await page.goto(url);
+        const dialog=page.getByRole('dialog');
+        await dialog.waitFor();
+        assert.equal(await dialog.getByRole('heading',{name:'Празнично работно време'}).count(),1);
+        assert.equal(await dialog.locator('img').count(),0,'Text input never becomes HTML');
+        assert.equal(await dialog.locator('time').count(),2);
+        assert.ok(await dialog.getByText('09:00 – 12:00, 13:00 – 18:00').isVisible());
+        assert.equal(await page.locator('main').getAttribute('inert'),'');
+        const bounds=await dialog.boundingBox();
+        assert.ok(bounds.width<=390&&bounds.x>=0&&bounds.y>=0,'Modal fits mobile viewport');
+        assert.equal((await context.cookies()).length,0,'No cookie before dismissal');
+        await page.keyboard.press('Shift+Tab');
+        assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Разбрах');
+        await page.keyboard.press('Tab');
+        assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Затвори');
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({state:'detached'});
+        assert.equal(await page.locator('main').getAttribute('inert'),null);
+        const saved=(await context.cookies()).find(c=>c.name==='probg_holidayhours_5_lang_bulgarian');
+        assert.ok(saved&&saved.expires===-1&&saved.sameSite==='Lax'&&saved.path==='/'&&!saved.httpOnly,'Session dismissal cookie');
+        await page.reload();await page.locator('[data-probg-hh-open]').waitFor();
+        assert.equal(await dialog.count(),0,'Automatic opening suppressed');
+        await page.locator('[data-probg-hh-open]').click();await dialog.waitFor();
+        await dialog.getByRole('button',{name:'Разбрах'}).click();await dialog.waitFor({state:'detached'});
+        assert.equal(await page.evaluate(()=>document.activeElement.hasAttribute('data-probg-hh-open')),true,'Restores manual trigger focus');
+        payload.notice.revision=2;
+        await page.reload();await dialog.waitFor();
+        await dialog.getByRole('button',{name:'Затвори'}).click();await dialog.waitFor({state:'detached'});
+        await context.clearCookies();payload.settings.frequency='always';
+        await page.reload();await dialog.waitFor();
+        await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
+        assert.equal((await context.cookies()).length,0,'Always mode creates no cookie');
+        // Change eligibility between the initial load and the delayed open.
+        payload=sample();payload.settings.delay_seconds=1;
+        await page.reload();await page.locator('[data-probg-hh-open]').waitFor();
+        payload={notice:null};
+        await page.locator('[data-probg-hh-open]').waitFor({state:'hidden',timeout:4000});
+        assert.equal(await dialog.count(),0,'Fresh endpoint response prevents stale modal');
+        assert.ok(calls>=10);
+        assert.deepEqual(errors,[]);
+        console.log('Chromium modal checks passed');
+    } finally { if(browser){await browser.close();}server.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1;});

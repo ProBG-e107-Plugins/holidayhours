@@ -32,6 +32,8 @@ jobs:
         run: php tests/notices.php
       - name: Schedule tests
         run: php tests/schedules.php
+      - name: Settings tests
+        run: php tests/settings.php
   javascript:
     runs-on: ubuntu-22.04
     steps:
@@ -39,7 +41,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/dismissal.test.js
+      - run: node --test tests/dismissal.test.js tests/modal.test.js
 
   database:
     runs-on: ubuntu-22.04
@@ -71,3 +73,13 @@ jobs:
           HH_TEST_USER: holidayhours_test
           HH_TEST_PASSWORD: disposable-test-password
         run: php tests/database_schedules.php
+  browser:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/modal.browser.js

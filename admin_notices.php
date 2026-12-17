@@ -40,7 +40,7 @@ if ($post) {
           catch (Error $e) { $msg=LAN_PLUGIN_HOLIDAYHOURS_NOTICE_ERROR; }
     }
 }
-$html='<p><a href="admin_config.php?language='.rawurlencode($lang).'">'.$h(LAN_PLUGIN_HOLIDAYHOURS_LOCATIONS).'</a></p><p>'.$h(LAN_PLUGIN_HOLIDAYHOURS_DISABLED).'</p>';
+$html='<p><a href="admin_config.php?language='.rawurlencode($lang).'">'.$h(LAN_PLUGIN_HOLIDAYHOURS_LOCATIONS).'</a> | <a href="admin_settings.php">'.$h(LAN_PLUGIN_HOLIDAYHOURS_SETTINGS).'</a></p>';
 if ($msg!=='') { $html.='<p role="status">'.$h($msg).'</p>'; }
 $html.='<form method="get" action="admin_notices.php"><label for="hh-lang">'.$h(LAN_PLUGIN_HOLIDAYHOURS_CONTENT_LANGUAGE).'</label> <select class="form-control" id="hh-lang" name="language">';
 foreach ($languages as $l) { $html.='<option value="'.$h($l).'"'.($l===$lang?' selected':'').'>'.$h($l).'</option>'; }

@@ -15,5 +15,11 @@
     <pref name="dismissal_per_language">1</pref>
     <pref name="delay_seconds">1</pref>
     <pref name="missing_translation">strict</pref>
+    <pref name="modal_width">640</pref>
+    <pref name="modal_background">#ffffff</pref>
+    <pref name="modal_text">#1f2937</pref>
+    <pref name="button_background">#1d4ed8</pref>
+    <pref name="button_text">#ffffff</pref>
   </pluginPrefs>
 </e107Plugin>
+
