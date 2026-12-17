@@ -19,31 +19,33 @@ function holidayhours_admin_escape($value) {
 $db = e107::getDb();
 $tables = LanguageTables::fromE107($db);
 $languages = $tables->languages();
-$requested = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['language'] ?? '') : ($_GET['language'] ?? $tables->baseLanguage());
+$requested = $_SERVER['REQUEST_METHOD'] === 'POST' ? (isset($_POST['language']) ? $_POST['language'] : '') : (isset($_GET['language']) ? $_GET['language'] : $tables->baseLanguage());
 $language = is_string($requested) && in_array($requested, $languages, true) ? $requested : $tables->baseLanguage();
 $token = defined('e_TOKEN') ? (string) e_TOKEN : '';
 $messages = [];
 $repo = new LocationRepository($db, $tables, MPREFIX);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $provided = $_POST['e-token'] ?? null;
+    $provided = (isset($_POST['e-token']) ? $_POST['e-token'] : null);
     if ($token === '' || !is_string($provided) || !hash_equals($token, $provided) ||
         !is_string($requested) || $requested !== $language || !in_array($language, $languages, true)) {
         $messages[] = LAN_PLUGIN_HOLIDAYHOURS_LOCATION_INVALID;
     } elseif (!$tables->ready($language)) {
         $messages[] = LAN_PLUGIN_HOLIDAYHOURS_TABLES_MISSING;
     } else {
-        $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>0]]);
-        $order = filter_var($_POST['sort'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>0,'max_range'=>2147483647]]);
-        $title = $_POST['title'] ?? null;
-        $active = $_POST['active'] ?? null;
+        $id = filter_var((isset($_POST['id']) ? $_POST['id'] : null), FILTER_VALIDATE_INT, ['options'=>['min_range'=>0]]);
+        $order = filter_var((isset($_POST['sort']) ? $_POST['sort'] : null), FILTER_VALIDATE_INT, ['options'=>['min_range'=>0,'max_range'=>2147483647]]);
+        $title = (isset($_POST['title']) ? $_POST['title'] : null);
+        $active = (isset($_POST['active']) ? $_POST['active'] : null);
         try {
             if ($id === false || $order === false || !is_string($title) || !in_array($active, ['0','1'], true)) {
                 throw new InvalidArgumentException('Invalid input');
             }
             $repo->save($id, $language, $title, (int) $active, $order);
             $messages[] = LAN_PLUGIN_HOLIDAYHOURS_LOCATION_SAVED;
-        } catch (Throwable $e) {
+        } catch (Exception $e) {
+            $messages[] = LAN_PLUGIN_HOLIDAYHOURS_LOCATION_ERROR;
+        } catch (Error $e) {
             $messages[] = LAN_PLUGIN_HOLIDAYHOURS_LOCATION_ERROR;
         }
     }
@@ -78,7 +80,9 @@ if (!$tables->ready($language)) {
                 '<label for="hh-order-'.$id.'">'.$h(LAN_PLUGIN_HOLIDAYHOURS_LOCATION_ORDER).'</label><input class="form-control" type="number" min="0" max="2147483647" id="hh-order-'.$id.'" name="sort" required value="'.(int)$row['location_order'].'">'.
                 '<button class="btn btn-primary" type="submit">'.$h($id ? LAN_PLUGIN_HOLIDAYHOURS_LOCATION_SAVE : LAN_PLUGIN_HOLIDAYHOURS_LOCATION_ADD).'</button></fieldset></form>';
         }
-    } catch (Throwable $e) {
+    } catch (Exception $e) {
+        $html .= '<p class="alert alert-danger">'.$h(LAN_PLUGIN_HOLIDAYHOURS_LOCATION_ERROR).'</p>';
+    } catch (Error $e) {
         $html .= '<p class="alert alert-danger">'.$h(LAN_PLUGIN_HOLIDAYHOURS_LOCATION_ERROR).'</p>';
     }
 }

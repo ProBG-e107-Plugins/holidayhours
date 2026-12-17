@@ -17,3 +17,6 @@ Main administrator only in this stage. Shared location IDs, active state and sor
 2. Admin CRUD for locations, notices, dates, intervals and localized texts; permissions and CSRF.
 3. Accessible responsive modal, design, SVG sprite, preferences, shortcodes and safe cache behavior.
 4. Integration tests including cache, multiple languages, PHP and database versions; release only on approval.
+
+## PHP compatibility policy
+Minimum plugin syntax/runtime target PHP 5.6.40; CI tests PHP 5.6, 7.0–7.4 and 8.0–8.5. No scalar or return type declarations, null coalescing, visible class constants, or PHP 7-only callable invocation syntax. Validate input types explicitly, especially integer SQL parameters, and use finally for transaction cleanup. Keep native e107 APIs and CSRF hash_equals. Legacy PHP is unsupported upstream; use a maintained PHP version for new sites. Passing standalone tests does not establish that each PHP version is compatible with every e107 release or that the plugin works in a live installation.

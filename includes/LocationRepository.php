@@ -10,9 +10,9 @@ final class LocationRepository
     private $tables;
     private $prefix;
 
-    public function __construct($db, LanguageTables $tables, string $prefix)
+    public function __construct($db, LanguageTables $tables, $prefix)
     {
-        if (!preg_match('/^[A-Za-z0-9_]*$/D', $prefix)) {
+        if (!is_string($prefix) || !preg_match('/^[A-Za-z0-9_]*$/D', $prefix)) {
             throw new \InvalidArgumentException('Invalid database prefix');
         }
         $this->db = $db;
@@ -20,19 +20,19 @@ final class LocationRepository
         $this->prefix = $prefix;
     }
 
-    private function name(string $table): string
+    private function name($table)
     {
         return '`'.$this->prefix.$table.'`';
     }
 
-    private function query(string $sql)
+    private function query($sql)
     {
         if ($this->db->gen($sql) === false) {
             throw new \RuntimeException('Holiday Hours database operation failed');
         }
     }
 
-    private function translationTable(string $language): string
+    private function translationTable($language)
     {
         $name = $this->tables->table('holidayhours_location_text', $language);
         if ($name === null) { throw new \InvalidArgumentException('Language table unavailable'); }
@@ -40,7 +40,7 @@ final class LocationRepository
     }
 
     /** Explicit physical names prevent e107 from redirecting shared tables or falling back. */
-    public function all(string $language): array
+    public function all($language)
     {
         $shared = $this->name('holidayhours_location');
         $local = $this->translationTable($language);
@@ -57,19 +57,22 @@ final class LocationRepository
         return $rows;
     }
 
-    public static function validTitle(string $title): bool
+    public static function validTitle($title)
     {
-        return trim($title) !== '' && preg_match('/^.{1,255}$/usD', $title) === 1;
+        return is_string($title) && trim($title) !== '' && preg_match('/^.{1,255}$/usD', $title) === 1;
     }
 
     /** Hex encoding avoids query rewriters interpreting # in text and legacy escape differences. */
-    private static function literal(string $value): string
+    private static function literal($value)
     {
         return "CONVERT(X'".bin2hex($value)."' USING utf8mb4)";
     }
 
-    public function save(int $id, string $language, string $title, int $active, int $order): int
+    public function save($id, $language, $title, $active, $order)
     {
+        if (!is_int($id) || !is_string($language) || !is_string($title) || !is_int($active) || !is_int($order)) {
+            throw new \InvalidArgumentException('Invalid location input types');
+        }
         $title = trim($title);
         if ($id < 0 || !self::validTitle($title) || !in_array($active, [0,1], true) ||
             $order < 0 || $order > 2147483647) {
@@ -80,12 +83,13 @@ final class LocationRepository
         $titleSql = self::literal($title);
         $langSql = self::literal($language);
         $this->query('START TRANSACTION');
+        $committed = false;
         try {
             if ($id === 0) {
                 $this->query("INSERT INTO $shared (location_active, location_order) VALUES ($active,$order)");
                 $this->query('SELECT LAST_INSERT_ID() AS new_id');
                 $row = $this->db->fetch();
-                $id = (int) ($row['new_id'] ?? 0);
+                $id = (int) (isset($row['new_id']) ? $row['new_id'] : 0);
                 if ($id <= 0) { throw new \RuntimeException('Missing inserted ID'); }
             } else {
                 $this->query("SELECT location_id FROM $shared WHERE location_id=$id FOR UPDATE");
@@ -96,10 +100,10 @@ final class LocationRepository
                 VALUES ($id,$titleSql,$langSql) ON DUPLICATE KEY UPDATE
                 location_title=VALUES(location_title),location_language=VALUES(location_language)");
             $this->query('COMMIT');
+            $committed = true;
             return $id;
-        } catch (\Throwable $e) {
-            $this->db->gen('ROLLBACK');
-            throw $e;
+        } finally {
+            if (!$committed) { $this->db->gen('ROLLBACK'); }
         }
     }
 }
