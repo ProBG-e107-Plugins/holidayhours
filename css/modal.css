@@ -1,0 +1,19 @@
+.probg-hh-trigger[hidden],.probg-hh-overlay[hidden]{display:none!important}
+.probg-hh-overlay{position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.probg-hh-panel{box-sizing:border-box;width:100%;max-width:var(--hh-width,640px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;background:var(--hh-bg,#fff);color:var(--hh-text,#1f2937);border-radius:16px;padding:24px;box-shadow:0 12px 50px rgba(0,0,0,.25);font:inherit;text-align:start;position:relative}
+.probg-hh-panel *{box-sizing:border-box}
+.probg-hh-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.probg-hh-heading h2{color:inherit;font-weight:700;font-size:1.5rem;line-height:1.25;margin:0;overflow-wrap:anywhere}
+.probg-hh-close{flex:none;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:inherit;border:1px solid currentColor;border-radius:8px;width:40px;height:40px;padding:8px;cursor:pointer}
+.probg-hh-close svg{width:24px;height:24px}
+.probg-hh-intro,.probg-hh-outro,.probg-hh-note{white-space:pre-wrap;overflow-wrap:anywhere}
+.probg-hh-location{margin:18px 0}
+.probg-hh-location h3{margin:0 0 8px;color:inherit;font-size:1.13rem;overflow-wrap:anywhere}
+.probg-hh-days{margin:0;padding:0;list-style:none;border-top:1px solid currentColor}
+.probg-hh-day{display:grid;grid-template-columns: minmax(100px,1fr) minmax(0,1.4fr);gap:8px 16px;padding:10px 0;border-bottom:1px solid currentColor;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.probg-hh-day time{font-weight:600}
+.probg-hh-note{grid-column:2}
+.probg-hh-confirm{display:block;width:100%;padding:12px 16px;border:0;border-radius:8px;font:inherit;font-weight:700;cursor:pointer;background:var(--hh-button,#1d4ed8);color:var(--hh-button-text,#fff);margin-top:20px;overflow-wrap:anywhere}
+.probg-hh-panel :focus-visible,.probg-hh-trigger:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.probg-hh-confirm:focus-visible{outline-color:var(--hh-text,#1f2937)}
+@media(max-width:480px){.probg-hh-overlay{padding:10px}.probg-hh-panel{padding:16px;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);border-radius:12px}.probg-hh-day{grid-template-columns:1fr;gap:4px}.probg-hh-note{grid-column:1}}

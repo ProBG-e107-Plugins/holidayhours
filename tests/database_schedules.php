@@ -2,10 +2,12 @@
 // Disposable CI database only. Exercise actual MariaDB SQL; this is not an e107 integration test.
 require_once __DIR__.'/../includes/ScheduleRepository.php';
 require_once __DIR__.'/../includes/NoticeRepository.php';
+require_once __DIR__.'/../includes/PublicNoticeRepository.php';
 use ProBG\HolidayHours\LanguageTables;
 use ProBG\HolidayHours\ScheduleRepository;
 use ProBG\HolidayHours\NoticeRepository;
 use ProBG\HolidayHours\LocationRepository;
+use ProBG\HolidayHours\PublicNoticeRepository;
 
 function dbCheck($ok,$message) { if (!$ok) { throw new RuntimeException($message); } }
 class HHPdoTestDb {
@@ -46,6 +48,23 @@ dbCheck(count($schedules->all($notice,$location,'English'))===1,'Duplicate leave
 $revision=(int)$pdo->query("SELECT notice_revision FROM test_holidayhours_notice WHERE notice_id=$notice")->fetchColumn();
 $loc->save($location,'Bulgarian','Главен магазин',1,0);
 dbCheck((int)$pdo->query("SELECT notice_revision FROM test_holidayhours_notice WHERE notice_id=$notice")->fetchColumn()===$revision+1,'Location revision');
+$public=new PublicNoticeRepository($db,$tables,'test_');
+$labels=function($lang){return true;};
+$shown=$public->current('English','strict',150,$labels);
+dbCheck($shown['language']==='English' && $shown['locations'][0]['days'][0]['intervals']===[['09:00','12:00'],['13:00','18:00']],'Live public ranges');
+dbCheck($public->current('English','strict',99,$labels)===null && $public->current('English','strict',200,$labels)===null,'Publication bounds');
+dbCheck($public->current('Bulgarian','strict',150,$labels)===null,'Do not mix untranslated notice');
+$fallback=$public->current('Bulgarian','default',150,$labels);
+dbCheck($fallback['language']==='English' && $fallback['locations'][0]['title']==='Main store','Whole-message fallback');
+$notices->save($notice,'Bulgarian',['active'=>1,'start'=>100,'end'=>200,'priority'=>0,'title'=>'Празници','intro'=>'','outro'=>'','button'=>''],[$location]);
+$shown=$public->current('Bulgarian','strict',150,$labels);
+dbCheck($shown['language']==='Bulgarian' && $shown['locations'][0]['days'][0]['note']==='Празнично #1','Complete translated notice');
+$extra=$schedules->save($notice,$location,0,'English','2026-12-26','text','By appointment',[]);
+dbCheck($public->current('Bulgarian','strict',150,$labels)===null,'Missing day translation hides whole notice');
+$schedules->delete($notice,$location,$extra);
+$loc->save($location,'Bulgarian','Главен магазин',0,0);
+dbCheck($public->current('Bulgarian','strict',150,$labels)===null,'Inactive location is excluded');
+$loc->save($location,'Bulgarian','Главен магазин',1,0);
 $pdo->exec("INSERT INTO test_lan_german_holidayhours_day_text (day_id,day_language,day_note) VALUES ($day,'German','Test')");
 $schedules->save($notice,$location,$day,'English','2026-12-25','closed','Closed',[]);
 dbCheck(!$schedules->all($notice,$location,'English')[0]['intervals'],'Close clears intervals');
@@ -53,4 +72,5 @@ $schedules->delete($notice,$location,$day);
 foreach (['test_holidayhours_day','test_holidayhours_interval','test_holidayhours_day_text','test_lan_bulgarian_holidayhours_day_text','test_lan_german_holidayhours_day_text'] as $table) {
     dbCheck((int)$pdo->query("SELECT COUNT(*) FROM $table")->fetchColumn()===0,'Cascading deletion: '.$table);
 }
-echo "MariaDB schedule integration checks passed\n";
+dbCheck($public->current('English','strict',150,$labels)===null,'No schedule means no public notice');
+echo "MariaDB schedule and public notice integration checks passed\n";
