@@ -13,6 +13,7 @@ CREATE TABLE `holidayhours_notice` (
 
 CREATE TABLE `holidayhours_notice_text` (
   `notice_id` int unsigned NOT NULL,
+  `notice_language` varchar(64) NOT NULL DEFAULT '',
   `notice_title` varchar(255) NOT NULL DEFAULT '',
   `notice_intro` text NOT NULL,
   `notice_outro` text NOT NULL,
@@ -29,6 +30,7 @@ CREATE TABLE `holidayhours_location` (
 
 CREATE TABLE `holidayhours_location_text` (
   `location_id` int unsigned NOT NULL,
+  `location_language` varchar(64) NOT NULL DEFAULT '',
   `location_title` varchar(255) NOT NULL DEFAULT '',
   PRIMARY KEY (`location_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -51,6 +53,7 @@ CREATE TABLE `holidayhours_day` (
 
 CREATE TABLE `holidayhours_day_text` (
   `day_id` int unsigned NOT NULL,
+  `day_language` varchar(64) NOT NULL DEFAULT '',
   `day_note` text NOT NULL,
   PRIMARY KEY (`day_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

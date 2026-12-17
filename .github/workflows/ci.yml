@@ -24,3 +24,5 @@ jobs:
         run: php -r 'if (!simplexml_load_file("plugin.xml")) exit(1);'
       - name: Foundation tests
         run: php tests/foundation.php
+      - name: Native language table tests
+        run: php tests/language_tables.php
