@@ -54,6 +54,9 @@ else {
         $html.='<p>'.$h(LAN_PLUGIN_HOLIDAYHOURS_NOTICE_HELP).'</p>';
         foreach ($rows as $row) {
             $id=(int)$row['notice_id'];
+            if ($id) {
+                $html.='<p><a class="btn btn-default" href="admin_schedule.php?language='.rawurlencode($lang).'&amp;notice='.$id.'">'.$h(LAN_PLUGIN_HOLIDAYHOURS_SCHEDULE).' #'.$id.'</a></p>';
+            }
             $html.='<form class="well" method="post" action="admin_notices.php"><fieldset><legend>'.$h($id?'#'.$id:LAN_PLUGIN_HOLIDAYHOURS_NOTICE_ADD).'</legend><input type="hidden" name="id" value="'.$id.'"><input type="hidden" name="language" value="'.$h($lang).'"><input type="hidden" name="e-token" value="'.$h($token).'">';
             foreach (['title'=>[LAN_PLUGIN_HOLIDAYHOURS_NOTICE_TITLE,255],'button'=>[LAN_PLUGIN_HOLIDAYHOURS_NOTICE_BUTTON,100]] as $key=>$def) {
                 $field='hh-'.$key.'-'.$id;
@@ -82,3 +85,4 @@ else {
 }
 e107::getRender()->tablerender(LAN_PLUGIN_HOLIDAYHOURS_NOTICES,$html);
 require_once e_ADMIN.'footer.php';
+

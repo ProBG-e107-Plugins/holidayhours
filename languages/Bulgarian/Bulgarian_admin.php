@@ -37,3 +37,22 @@ define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_START', 'Публикуване от (UTC
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_END', 'Публикуване до (UTC)');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_PRIORITY', 'Приоритет');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_HELP', 'Датите са в UTC в тази разработваща се версия. Периодът, приоритетът, активността и обектите са общи за всички езици. Редактирайте текста на всеки език. Запазването на съществуващо съобщение увеличава неговата ревизия.');
+
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_ADD', 'Добавяне на дата');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_SAVE', 'Запазване на датата');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_DELETE', 'Изтриване на датата');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_DELETE_ALL', 'Потвърждавам изтриването на датата и всички преводи');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_CONFIRM', 'Потвърдете изтриването, за да продължите.');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_SAVED', 'Датата е запазена.');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_DELETED', 'Датата е изтрита.');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_ERROR', 'Работното време не може да бъде заредено или запазено. Проверете датата, обекта, дублирането, часовите интервали и базата данни.');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_SELECT', 'Първо създайте съобщение с поне един избран обект.');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_DATE', 'Дата (местен календар)');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_MODE', 'Вид работно време');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_NORMAL', 'Нормално работно време');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_CUSTOM', 'Променено работно време');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_CLOSED', 'Почивен ден');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_TEXT', 'Само текст');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_INTERVALS', 'Интервали (по един на ред)');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_NOTE', 'Уточнение (избран език)');
+define('LAN_PLUGIN_HOLIDAYHOURS_DAY_HELP', 'Изберете съобщение и обект, след което потвърдете избора. Датите и интервалите са общи за всички езици. Само за променено работно време въведете по един интервал ЧЧ:ММ-ЧЧ:ММ на ред. При другите видове изчистете интервалите. Работното време през полунощ се разделя между две дати. Видът „Само текст“ изисква уточнение.');

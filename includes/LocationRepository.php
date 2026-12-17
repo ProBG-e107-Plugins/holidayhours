@@ -99,6 +99,11 @@ final class LocationRepository
             $this->query("INSERT INTO $local (location_id,location_title,location_language)
                 VALUES ($id,$titleSql,$langSql) ON DUPLICATE KEY UPDATE
                 location_title=VALUES(location_title),location_language=VALUES(location_language)");
+            // Reopen affected announcements after a location change, including translated titles.
+            $notices = $this->name('holidayhours_notice');
+            $relations = $this->name('holidayhours_notice_location');
+            $this->query("UPDATE $notices n INNER JOIN $relations r ON r.notice_id=n.notice_id
+                SET n.notice_revision=n.notice_revision+1 WHERE r.location_id=$id");
             $this->query('COMMIT');
             $committed = true;
             return $id;
@@ -107,3 +112,4 @@ final class LocationRepository
         }
     }
 }
+

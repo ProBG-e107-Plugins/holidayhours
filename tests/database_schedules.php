@@ -1,0 +1,56 @@
+<?php
+// Disposable CI database only. Exercise actual MariaDB SQL; this is not an e107 integration test.
+require_once __DIR__.'/../includes/ScheduleRepository.php';
+require_once __DIR__.'/../includes/NoticeRepository.php';
+use ProBG\HolidayHours\LanguageTables;
+use ProBG\HolidayHours\ScheduleRepository;
+use ProBG\HolidayHours\NoticeRepository;
+use ProBG\HolidayHours\LocationRepository;
+
+function dbCheck($ok,$message) { if (!$ok) { throw new RuntimeException($message); } }
+class HHPdoTestDb {
+    public $pdo;
+    private $statement;
+    public function __construct($pdo) { $this->pdo=$pdo; }
+    public function gen($sql) { $this->statement=$this->pdo->query($sql); return $this->statement!==false; }
+    public function fetch() { return $this->statement->fetch(PDO::FETCH_ASSOC); }
+}
+$dsn=getenv('HH_TEST_DSN');
+if (!$dsn) { throw new RuntimeException('Disposable test database configuration is required'); }
+$pdo=new PDO($dsn,getenv('HH_TEST_USER'),getenv('HH_TEST_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$sql=file_get_contents(__DIR__.'/../holidayhours_sql.php');
+$sql=preg_replace('/^<\?php exit; \?>\s*/','',$sql);
+$sql=str_replace('CREATE TABLE `holidayhours_','CREATE TABLE `test_holidayhours_',$sql);
+foreach (explode(';',$sql) as $statement) { if (trim($statement)!=='') { $pdo->exec($statement); } }
+foreach (['notice','location','day'] as $type) {
+    $pdo->exec("CREATE TABLE test_lan_bulgarian_holidayhours_".$type."_text LIKE test_holidayhours_".$type."_text");
+}
+$pdo->exec("CREATE TABLE test_lan_german_holidayhours_day_text LIKE test_holidayhours_day_text");
+$db=new HHPdoTestDb($pdo);
+$tables=new LanguageTables('English',['English','Bulgarian'],true,function($table,$language){return true;});
+$loc=new LocationRepository($db,$tables,'test_');
+$notices=new NoticeRepository($db,$tables,'test_');
+$schedules=new ScheduleRepository($db,$tables,'test_');
+$location=$loc->save(0,'English','Main store',1,0);
+$notice=$notices->save(0,'English',['active'=>1,'start'=>100,'end'=>200,'priority'=>0,'title'=>'Holidays','intro'=>'','outro'=>'','button'=>''],[$location]);
+$day=$schedules->save($notice,$location,0,'English','2026-12-24','custom','Morning & afternoon',[[540,720],[780,1080]]);
+$schedules->save($notice,$location,$day,'Bulgarian','2026-12-24','custom','Празнично #1',[[540,720],[780,1080]]);
+$en=$schedules->all($notice,$location,'English'); $bg=$schedules->all($notice,$location,'Bulgarian');
+dbCheck($en[0]['day_note']==='Morning & afternoon' && $bg[0]['day_note']==='Празнично #1','Translations remain independent');
+dbCheck($bg[0]['intervals']===[[540,720],[780,1080]],'Shared interval storage');
+try {
+    $schedules->save($notice,$location,0,'English','2026-12-24','closed','',[]);
+    throw new LogicException('Duplicate date accepted');
+} catch (InvalidArgumentException $e) {}
+dbCheck(count($schedules->all($notice,$location,'English'))===1,'Duplicate leaves existing date intact');
+$revision=(int)$pdo->query("SELECT notice_revision FROM test_holidayhours_notice WHERE notice_id=$notice")->fetchColumn();
+$loc->save($location,'Bulgarian','Главен магазин',1,0);
+dbCheck((int)$pdo->query("SELECT notice_revision FROM test_holidayhours_notice WHERE notice_id=$notice")->fetchColumn()===$revision+1,'Location revision');
+$pdo->exec("INSERT INTO test_lan_german_holidayhours_day_text (day_id,day_language,day_note) VALUES ($day,'German','Test')");
+$schedules->save($notice,$location,$day,'English','2026-12-25','closed','Closed',[]);
+dbCheck(!$schedules->all($notice,$location,'English')[0]['intervals'],'Close clears intervals');
+$schedules->delete($notice,$location,$day);
+foreach (['test_holidayhours_day','test_holidayhours_interval','test_holidayhours_day_text','test_lan_bulgarian_holidayhours_day_text','test_lan_german_holidayhours_day_text'] as $table) {
+    dbCheck((int)$pdo->query("SELECT COUNT(*) FROM $table")->fetchColumn()===0,'Cascading deletion: '.$table);
+}
+echo "MariaDB schedule integration checks passed\n";
