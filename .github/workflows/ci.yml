@@ -30,6 +30,8 @@ jobs:
         run: php tests/php_compatibility.php
       - name: Notice tests
         run: php tests/notices.php
+      - name: Schedule tests
+        run: php tests/schedules.php
   javascript:
     runs-on: ubuntu-22.04
     steps:
@@ -38,3 +40,34 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/dismissal.test.js
+
+  database:
+    runs-on: ubuntu-22.04
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: holidayhours_test
+          MARIADB_USER: holidayhours_test
+          MARIADB_PASSWORD: disposable-test-password
+          MARIADB_ROOT_PASSWORD: disposable-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '5.6'
+          extensions: pdo_mysql
+          coverage: none
+      - name: MariaDB integration on PHP 5.6
+        env:
+          HH_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=holidayhours_test;charset=utf8mb4'
+          HH_TEST_USER: holidayhours_test
+          HH_TEST_PASSWORD: disposable-test-password
+        run: php tests/database_schedules.php
