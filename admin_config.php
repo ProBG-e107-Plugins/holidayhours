@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $h = 'holidayhours_admin_escape';
-$html = '<p>'.$h(LAN_PLUGIN_HOLIDAYHOURS_DISABLED).'</p>';
+$html = '<p><a href="admin_notices.php?language='.rawurlencode($language).'">'.$h(LAN_PLUGIN_HOLIDAYHOURS_NOTICES).'</a></p><p>'.$h(LAN_PLUGIN_HOLIDAYHOURS_DISABLED).'</p>';
 foreach ($messages as $message) { $html .= '<p role="status">'.$h($message).'</p>'; }
 $html .= '<form method="get" action="admin_config.php"><label for="hh-language">'.$h(LAN_PLUGIN_HOLIDAYHOURS_CONTENT_LANGUAGE).'</label> <select class="form-control" id="hh-language" name="language">';
 foreach ($languages as $lang) {

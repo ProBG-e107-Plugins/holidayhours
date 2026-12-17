@@ -28,3 +28,13 @@ jobs:
         run: php tests/language_tables.php
       - name: Compatibility and transaction tests
         run: php tests/php_compatibility.php
+      - name: Notice tests
+        run: php tests/notices.php
+  javascript:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/dismissal.test.js

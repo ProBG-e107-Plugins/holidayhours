@@ -9,6 +9,11 @@
   </adminLinks>
   <pluginPrefs>
     <pref name="enabled">0</pref>
+    <pref name="frequency">session</pref>
+    <pref name="frequency_hours">24</pref>
+    <pref name="reopen_on_revision">1</pref>
+    <pref name="dismissal_per_language">1</pref>
+    <pref name="delay_seconds">1</pref>
     <pref name="missing_translation">strict</pref>
   </pluginPrefs>
 </e107Plugin>
