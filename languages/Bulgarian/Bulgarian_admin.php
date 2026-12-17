@@ -25,3 +25,15 @@ define('LAN_PLUGIN_HOLIDAYHOURS_LOCATION_INVALID', 'Невалидна заяв�
 define('LAN_PLUGIN_HOLIDAYHOURS_NO_LOCATIONS', 'Все още няма обекти.');
 define('LAN_PLUGIN_HOLIDAYHOURS_TRANSLATION_REQUIRED', 'Необходим е превод');
 define('LAN_PLUGIN_HOLIDAYHOURS_LOCATION_HELP', 'Идентификаторите, активността и подредбата са общи за всички езици. Редактирайте името на всеки език на съдържанието. Деактивирайте вместо да изтривате по време на разработката.');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_ADD', 'Добавяне на съобщение');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_SAVE', 'Запазване на съобщението');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_SAVED', 'Съобщението е запазено.');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_ERROR', 'Съобщенията не могат да бъдат запазени или заредени. Проверете датите, преводите и избраните обекти.');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_TITLE', 'Заглавие на съобщението');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_BUTTON', 'Текст на бутона за затваряне');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_INTRO', 'Текст над работното време');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_OUTRO', 'Текст под работното време');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_START', 'Публикуване от (UTC)');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_END', 'Публикуване до (UTC)');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_PRIORITY', 'Приоритет');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_HELP', 'Датите са в UTC в тази разработваща се версия. Периодът, приоритетът, активността и обектите са общи за всички езици. Редактирайте текста на всеки език. Запазването на съществуващо съобщение увеличава неговата ревизия.');
