@@ -81,5 +81,33 @@ const server=http.createServer((req,res)=>{
         assert.ok(calls>=10);
         assert.deepEqual(errors,[]);
         console.log('Chromium modal checks passed');
+        const views = JSON.parse(require('node:child_process').execFileSync('php',[path.join(root,'tests/admin.php'),'--json'],{encoding:'utf8'}));
+        const admin = await context.newPage();
+        admin.on('pageerror', e => errors.push(e.message));
+        for (const viewport of [{width:390,height:844},{width:1366,height:768}]) {
+            await admin.setViewportSize(viewport);
+            for (const key of ['main/list','main/edit','locations/list','schedule/list','schedule/edit','settings/prefs']) {
+                await admin.setContent('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">'+views[key]);
+                await admin.addStyleTag({path:path.join(root,'css/admin.css')});
+                await admin.addScriptTag({path:path.join(root,'js/admin.js')});
+                if(key==='schedule/edit') {
+                    const hours=admin.locator('#hh-intervals');
+                    assert.ok(await hours.isVisible());
+                    await admin.selectOption('#hh-day_mode','text');
+                    assert.ok(await hours.isHidden() && await hours.isDisabled());
+                    assert.ok(await admin.locator('#hh-note').evaluate(el=>el.required));
+                    await admin.selectOption('#hh-day_mode','custom');
+                    assert.equal(await hours.inputValue(),'09:00-18:00');
+                }
+                if(key==='settings/prefs') {
+                    assert.ok(await admin.locator('#hh-frequency_hours').isHidden());
+                    await admin.selectOption('#hh-frequency','custom');
+                    assert.ok(await admin.locator('#hh-frequency_hours').isVisible());
+                }
+                assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),key+' fits '+viewport.width);
+            }
+        }
+        assert.deepEqual(errors,[]);
+        console.log('Admin screen browser checks passed');
     } finally { if(browser){await browser.close();}server.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

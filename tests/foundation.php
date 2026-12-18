@@ -32,3 +32,5 @@ foreach (['global','admin','front'] as $group) {
     check($sets[0] === $sets[1], 'Language key mismatch: '.$group);
 }
 echo "Foundation checks passed\n";
+
+require __DIR__.'/admin.php';
