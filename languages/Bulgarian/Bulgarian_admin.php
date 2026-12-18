@@ -33,10 +33,10 @@ define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_TITLE', 'Заглавие на съобщ
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_BUTTON', 'Текст на бутона за затваряне');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_INTRO', 'Текст над работното време');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_OUTRO', 'Текст под работното време');
-define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_START', 'Публикуване от (UTC)');
-define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_END', 'Публикуване до (UTC)');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_START', 'Публикуване от');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_END', 'Публикуване до');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_PRIORITY', 'Приоритет');
-define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_HELP', 'Датите са в UTC в тази разработваща се версия. Периодът, приоритетът, активността и обектите са общи за всички езици. Редактирайте текста на всеки език. Запазването на съществуващо съобщение увеличава неговата ревизия.');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_HELP', 'Датите за публикуване са в часовата зона на сайта по подразбиране. При несъществуващ или повторен час при смяна на лятното часово време използвайте UTC. Периодът, приоритетът, активността и обектите са общи за всички езици. Редактирайте текста на всеки език. Запазването на съществуващо съобщение увеличава неговата ревизия.');
 
 define('LAN_PLUGIN_HOLIDAYHOURS_DAY_ADD', 'Добавяне на дата');
 define('LAN_PLUGIN_HOLIDAYHOURS_DAY_SAVE', 'Запазване на датата');
@@ -78,3 +78,6 @@ define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_COOKIE_HELP', 'Бисквитката �
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_SHORTCODE', 'Показва бутон за ръчно отваряне при активно съобщение независимо от запомненото затваряне.');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_SAVED', 'Настройките на модала са запазени.');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_ERROR', 'Настройките не могат да бъдат запазени. Проверете стойностите и контраста на цветовете.');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_TIMEZONE', 'Часова зона за публикуване');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_SITE_TIME', 'Използвай часовата зона на сайта');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_UTC_TIME', 'Използвай UTC');

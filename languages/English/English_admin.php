@@ -33,10 +33,10 @@ define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_TITLE', 'Announcement title');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_BUTTON', 'Close button text');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_INTRO', 'Text above opening hours');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_OUTRO', 'Text below opening hours');
-define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_START', 'Publish from (UTC)');
-define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_END', 'Publish until (UTC)');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_START', 'Publish from');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_END', 'Publish until');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_PRIORITY', 'Priority');
-define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_HELP', 'Dates are UTC in this development version. Schedule, priority, activity and assigned locations are shared across languages. Edit the text in each language. Saving an existing announcement increases its revision.');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_HELP', 'Publication dates use the site timezone by default. Switch to UTC for skipped or repeated daylight-saving times. Schedule, priority, activity and assigned locations are shared across languages. Edit the text in each language. Saving an existing announcement increases its revision.');
 
 define('LAN_PLUGIN_HOLIDAYHOURS_DAY_ADD', 'Add date');
 define('LAN_PLUGIN_HOLIDAYHOURS_DAY_SAVE', 'Save date');
@@ -78,3 +78,6 @@ define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_COOKIE_HELP', 'Only explicit dismissal 
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_SHORTCODE', 'Shows a manual opening button while an announcement is active, regardless of remembered dismissal.');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_SAVED', 'Modal settings saved.');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_ERROR', 'Could not save settings. Check the values and color contrast.');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_TIMEZONE', 'Publication timezone');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_SITE_TIME', 'Use site timezone');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_UTC_TIME', 'Use UTC');
