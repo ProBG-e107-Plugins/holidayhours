@@ -4,8 +4,9 @@
   <description lan="LAN_PLUGIN_HOLIDAYHOURS_DESCRIPTION">Scheduled holiday opening hours announcements.</description>
   <category>content</category>
   <copyright>ProBG</copyright>
+  <icon>images/icon_32.png</icon>
   <adminLinks>
-    <link url="admin_config.php" description="Configure Holiday Hours" icon="manage" primary="true" perm="admin">LAN_CONFIGURE</link>
+    <link url="admin_config.php" description="Configure Holiday Hours" icon="images/icon_32.png" iconSmall="images/icon_16.png" primary="true" perm="admin">LAN_CONFIGURE</link>
   </adminLinks>
   <pluginPrefs>
     <pref name="enabled">0</pref>
