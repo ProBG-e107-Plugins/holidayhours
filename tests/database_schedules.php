@@ -8,12 +8,14 @@ use ProBG\HolidayHours\ScheduleRepository;
 use ProBG\HolidayHours\NoticeRepository;
 use ProBG\HolidayHours\LocationRepository;
 use ProBG\HolidayHours\PublicNoticeRepository;
+use ProBG\HolidayHours\AdminScreen;
 
 function dbCheck($ok,$message) { if (!$ok) { throw new RuntimeException($message); } }
 class HHPdoTestDb {
     public $pdo;
     private $statement;
     public function __construct($pdo) { $this->pdo=$pdo; }
+    public function isTable($table,$language) { return true; }
     public function gen($sql) { $this->statement=$this->pdo->query($sql); return $this->statement!==false; }
     public function fetch() { return $this->statement->fetch(PDO::FETCH_ASSOC); }
 }
@@ -74,3 +76,28 @@ foreach (['test_holidayhours_day','test_holidayhours_interval','test_holidayhour
 }
 dbCheck($public->current('English','strict',150,$labels)===null,'No schedule means no public notice');
 echo "MariaDB schedule and public notice integration checks passed\n";
+
+// Exercise the same POST handlers over real MariaDB repositories.
+require __DIR__.'/admin.php';
+e107::$database=$db;
+$auth=['language'=>'Bulgarian','e-token'=>e_TOKEN];
+$create=new AdminScreen('locations','create',[]);
+adminCheck($create->submit($auth+['id'=>'0','title'=>'Нова локация','sort'=>'1','active'=>'1']),'Create location through editor');
+$newLocation=(string)$pdo->query('SELECT MAX(location_id) FROM test_holidayhours_location')->fetchColumn();
+$create=new AdminScreen('main','create',[]);
+$saved=$create->submit($auth+['id'=>'0','title'=>'Нова година','intro'=>'','outro'=>'','button'=>'OK',
+    'active'=>'1','priority'=>'1','start'=>'2026-12-30T12:00','end'=>'2027-01-02T18:00',
+    'clock'=>'site','timezone'=>'Europe/Sofia','locations'=>[$newLocation]]);
+adminCheck($saved && strpos($saved['url'],'mode=schedule')!==false,'Save opens calendar');
+parse_str(parse_url($saved['url'],PHP_URL_QUERY),$args);
+$context=['notice'=>$args['notice'],'location'=>$newLocation];
+$calendar=new AdminScreen('schedule','create',$context);
+adminCheck($calendar->submit($auth+$context+['id'=>'0','date'=>'2026-12-31','day_mode'=>'custom','intervals'=>'10:00-14:00','note'=>'']),'Save calendar day');
+$dayId=(string)$pdo->query('SELECT MAX(day_id) FROM test_holidayhours_day')->fetchColumn();
+$context['id']=$dayId;
+$editor=new AdminScreen('schedule','edit',$context);
+adminCheck($editor->submit($auth+$context+['date'=>'2026-12-31','day_mode'=>'closed','note'=>'']),'Switch to closed');
+$remove=new AdminScreen('schedule','remove',$context);
+adminCheck($remove->submit($auth+$context+['confirm_delete'=>'1']),'Confirm deletion');
+adminCheck((int)$pdo->query('SELECT COUNT(*) FROM test_holidayhours_day')->fetchColumn()===0,'No leftover days');
+echo "Admin MariaDB checks passed\n";

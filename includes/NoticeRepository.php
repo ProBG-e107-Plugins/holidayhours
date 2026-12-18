@@ -31,14 +31,51 @@ final class NoticeRepository
     {
         return "CONVERT(X'".bin2hex($value)."' USING utf8mb4)";
     }
+    /** Use the site's timezone, not the administrator's personal timezone. */
+    public static function siteTimezone($value)
+    {
+        if (is_string($value) && $value !== '') {
+            try { return new \DateTimeZone($value); }
+            catch (\Exception $e) {}
+        }
+        return new \DateTimeZone('UTC');
+    }
+
     public static function parseUtc($value)
     {
-        if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/D', $value)) { return null; }
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value, new \DateTimeZone('UTC'));
-        if (!$date || $date->format('Y-m-d\TH:i') !== $value) { return null; }
-        $ts = $date->getTimestamp();
-        return is_int($ts) && $ts > 0 && $ts <= 2147483647 ? $ts : null;
+        return self::parseLocal($value, new \DateTimeZone('UTC'));
     }
+
+    /** Reject skipped and repeated wall-clock minutes instead of choosing a DST offset silently. */
+    public static function parseLocal($value, \DateTimeZone $timezone)
+    {
+        if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/D', $value)) { return null; }
+        try {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value, $timezone);
+            if (!$date || $date->format('Y-m-d\TH:i') !== $value) { return null; }
+            $ts = $date->getTimestamp();
+            if (!is_int($ts) || $ts <= 0 || $ts > 2147483647) { return null; }
+            $offset = $date->getOffset();
+            $transitions = $timezone->getTransitions(max(0,$ts-172800), min($ts,2147483647-172800)+172800);
+            if (is_array($transitions)) {
+                foreach ($transitions as $transition) {
+                    if ($transition['offset'] === $offset) { continue; }
+                    $alternative = $ts + $offset - $transition['offset'];
+                    if ($alternative <= 0 || $alternative > 2147483647) { continue; }
+                    if (self::formatLocal((int)$alternative,$timezone) === $value) { return null; }
+                }
+            }
+            return $ts;
+        } catch (\Exception $e) { return null; }
+          catch (\Error $e) { return null; }
+    }
+
+    public static function formatLocal($timestamp, \DateTimeZone $timezone)
+    {
+        if (!is_int($timestamp) || $timestamp <= 0 || $timestamp > 2147483647) { return ''; }
+        return (new \DateTimeImmutable('@'.$timestamp))->setTimezone($timezone)->format('Y-m-d\TH:i');
+    }
+
     public function all($language)
     {
         $shared = $this->name('holidayhours_notice');

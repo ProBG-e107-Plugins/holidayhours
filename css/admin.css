@@ -1,0 +1,26 @@
+.hh-admin, .hh-admin * { box-sizing:border-box; }
+.hh-admin .hh-tools, .hh-admin .hh-places { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:0 0 16px; }
+.hh-admin .hh-tools label, .hh-admin .hh-places label { margin:0; }
+.hh-admin .hh-tools select { width:auto; max-width:100%; }
+.hh-admin .hh-tabs { margin-bottom:16px; }
+.hh-admin .hh-tabs a, .hh-admin td { overflow-wrap:anywhere; }
+.hh-admin table.adminlist td, .hh-admin table.adminform td { vertical-align:middle; }
+.hh-admin .hh-label { width:32%; }
+.hh-admin .adminlist .btn { margin:2px 0; }
+.hh-admin .adminlist time { white-space:nowrap; }
+.hh-admin .adminform input[type=number] { max-width:12em; }
+.hh-admin .adminform input[type=color] { width:5em; padding:3px; }
+.hh-admin .adminform .form-control { max-width:100%; width:100%; }
+.hh-admin .adminform fieldset { min-width:0; }
+.hh-admin .adminform [hidden] { display:none !important; }
+.hh-admin .buttons-bar { padding:12px 0; }
+@media (max-width:767px) {
+    .hh-admin .adminlist thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+    .hh-admin table, .hh-admin tbody, .hh-admin tr, .hh-admin table td { display:block; width:100%; }
+    .hh-admin .table-responsive table.adminlist td { white-space:normal; }
+    .hh-admin .adminlist td:before { content:attr(data-label); display:block; font-size:.9em; font-weight:600; }
+    .hh-admin .adminlist tr { margin-bottom:16px; }
+    .hh-admin .adminform tr td + td { border-top:0; padding-top:0; }
+    .hh-admin .hh-label { width:100%; }
+    .hh-admin .hh-tools .form-control { width:100%; }
+}
