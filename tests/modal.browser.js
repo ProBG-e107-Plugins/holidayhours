@@ -84,12 +84,21 @@ const server=http.createServer((req,res)=>{
         const views = JSON.parse(require('node:child_process').execFileSync('php',[path.join(root,'tests/admin.php'),'--json'],{encoding:'utf8'}));
         const admin = await context.newPage();
         admin.on('pageerror', e => errors.push(e.message));
+        await admin.route('**/admin_config.php', route => route.fulfill({contentType:'text/html',body:'<!doctype html>'}));
+        await admin.goto(url + '/admin_config.php');
+        await admin.route('**/public.php?hh_check=1&hh_language=Bulgarian', route =>
+            route.fulfill({json:{checks:[{reason:'location',id:5,language:'Bulgarian'}],serverUTC:'2026-12-20 10:00:00'}}));
         for (const viewport of [{width:390,height:844},{width:1366,height:768}]) {
             await admin.setViewportSize(viewport);
             for (const key of ['main/list','main/edit','locations/list','schedule/list','schedule/edit','settings/prefs']) {
                 await admin.setContent('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">'+views[key]);
                 await admin.addStyleTag({path:path.join(root,'css/admin.css')});
                 await admin.addScriptTag({path:path.join(root,'js/admin.js')});
+                if(key==='main/list') {
+                    await admin.locator('[data-hh-check]').click();
+                    await admin.getByText('Няма активен обект за това съобщение.', {exact:false}).waitFor();
+                    assert.ok((await admin.locator('[data-hh-result]').textContent()).includes('#5 Bulgarian'));
+                }
                 if(key==='schedule/edit') {
                     const hours=admin.locator('#hh-intervals');
                     assert.ok(await hours.isVisible());

@@ -79,6 +79,21 @@ try {
     dbCheck(isset($response['notice']) && $response['notice'] === $expected &&
         $response['requestedLanguage'] === 'Bulgarian', 'Standalone Bulgarian endpoint without an HTML header');
     dbCheck(json_decode(shell_exec($command.' admin'), true) === ['notice'=>null], 'Exclude admin requests');
+    foreach (['guest','limited','main'] as $mode) {
+        $plain=json_decode(shell_exec($command.' '.$mode),true);
+        dbCheck(!isset($plain['checks']) && $plain['notice']===$expected, 'No diagnostics for '.$mode);
+    }
+    $probe=json_decode(shell_exec($command.' check'),true);
+    dbCheck($probe['checks'][0]['reason']==='ready' && !isset($probe['notice']), 'Authorized status only');
+    $probe=json_decode(shell_exec($command.' disabled'),true);
+    dbCheck($probe['checks'][0]['reason']==='disabled', 'Disabled in preferences');
+    $probe=json_decode(shell_exec($command.' single'),true);
+    dbCheck($probe['checks'][0]['reason']==='notice_text', 'Source-language marker mismatch');
+    $pdo->exec("UPDATE test_holidayhours_location SET location_active=0 WHERE location_id=$location");
+    $probe=json_decode(shell_exec($command.' check'),true);
+    dbCheck($probe['checks'][0]['reason']==='location', 'Distinguish inactive location');
+    dbCheck(json_decode(shell_exec($command.' guest'),true)===['notice'=>null], 'No leaked reason on empty response');
+    $pdo->exec("UPDATE test_holidayhours_location SET location_active=1 WHERE location_id=$location");
 } finally {
     $pdo->exec("UPDATE test_holidayhours_notice SET notice_start=100, notice_end=200 WHERE notice_id=$notice");
     unlink($plugin.'/languages');
@@ -103,6 +118,18 @@ foreach (['test_holidayhours_day','test_holidayhours_interval','test_holidayhour
     dbCheck((int)$pdo->query("SELECT COUNT(*) FROM $table")->fetchColumn()===0,'Cascading deletion: '.$table);
 }
 dbCheck($public->current('English','strict',150,$labels)===null,'No schedule means no public notice');
+$checks=[];
+$public->current('Bulgarian','strict',150,$labels,$checks);
+dbCheck($checks[0]['reason']==='days', 'Active location with no days');
+$public->current('Bulgarian','strict',200,$labels,$checks);
+dbCheck($checks===[['reason'=>'period']], 'Period ended');
+$closed=[];
+foreach (range(24,31) as $date) {
+    $closed[]=$schedules->save($notice,$location,0,'Bulgarian','2026-12-'.$date,'closed','',[]);
+}
+$holiday=$public->current('Bulgarian','strict',150,$labels,$checks);
+dbCheck(count($holiday['locations'][0]['days'])===8 && $checks[0]['reason']==='ready', 'Eight closed days with blank notes');
+foreach ($closed as $closedId) { $schedules->delete($notice,$location,$closedId); }
 echo "MariaDB schedule and public notice integration checks passed\n";
 
 // Exercise the same POST handlers over real MariaDB repositories.
