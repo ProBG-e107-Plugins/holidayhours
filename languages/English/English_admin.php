@@ -31,8 +31,8 @@ define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_SAVED', 'Announcement saved.');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_ERROR', 'Unable to save or load announcements. Verify dates, translations and assigned locations.');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_TITLE', 'Announcement title');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_BUTTON', 'Close button text');
-define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_INTRO', 'Text above opening hours');
-define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_OUTRO', 'Text below opening hours');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_INTRO', 'Message text');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_OUTRO', 'Closing text');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_START', 'Publish from');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_END', 'Publish until');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_PRIORITY', 'Priority');
@@ -135,3 +135,6 @@ define('LAN_PLUGIN_HOLIDAYHOURS_PROBE_INSTALLATION', 'Check the plugin installat
 define('LAN_PLUGIN_HOLIDAYHOURS_PROBE_PREFERENCES', 'Could not read the settings.');
 define('LAN_PLUGIN_HOLIDAYHOURS_PROBE_LANGUAGES', 'Could not load site languages or tables.');
 define('LAN_PLUGIN_HOLIDAYHOURS_PROBE_QUERY', 'Could not load the schedule. Check the server log.');
+define('LAN_PLUGIN_HOLIDAYHOURS_SHOW_HOURS', 'Show opening hours (all languages)');
+define('LAN_PLUGIN_HOLIDAYHOURS_TEXT_ONLY', 'Text only');
+define('LAN_PLUGIN_HOLIDAYHOURS_UPDATE_ERROR', 'Could not add the opening hours display field. Check database permissions and refresh the plugin again.');

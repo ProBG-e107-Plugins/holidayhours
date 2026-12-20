@@ -31,8 +31,8 @@ define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_SAVED', 'Съобщението е зап
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_ERROR', 'Съобщенията не могат да бъдат запазени или заредени. Проверете датите, преводите и избраните обекти.');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_TITLE', 'Заглавие на съобщението');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_BUTTON', 'Текст на бутона за затваряне');
-define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_INTRO', 'Текст над работното време');
-define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_OUTRO', 'Текст под работното време');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_INTRO', 'Текст на съобщението');
+define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_OUTRO', 'Заключителен текст');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_START', 'Публикуване от');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_END', 'Публикуване до');
 define('LAN_PLUGIN_HOLIDAYHOURS_NOTICE_PRIORITY', 'Приоритет');
@@ -135,3 +135,6 @@ define('LAN_PLUGIN_HOLIDAYHOURS_PROBE_INSTALLATION', 'Проверете инс�
 define('LAN_PLUGIN_HOLIDAYHOURS_PROBE_PREFERENCES', 'Грешка при четене на настройките.');
 define('LAN_PLUGIN_HOLIDAYHOURS_PROBE_LANGUAGES', 'Грешка при зареждане на езиците или таблиците на сайта.');
 define('LAN_PLUGIN_HOLIDAYHOURS_PROBE_QUERY', 'Грешка при зареждане на графика. Проверете сървърния журнал.');
+define('LAN_PLUGIN_HOLIDAYHOURS_SHOW_HOURS', 'Показване на работно време (всички езици)');
+define('LAN_PLUGIN_HOLIDAYHOURS_TEXT_ONLY', 'Само текст');
+define('LAN_PLUGIN_HOLIDAYHOURS_UPDATE_ERROR', 'Полето за показване на работното време не може да бъде добавено. Проверете правата за промяна на таблиците и обновете модула отново.');

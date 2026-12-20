@@ -31,6 +31,19 @@
                     .then(function () { output.removeAttribute('aria-busy'); });
             });
         }
+        var hours = root.querySelector('#hh-show_hours');
+        var locations = root.querySelector('[data-hh-locations]');
+        var save = root.querySelector('[data-hh-save]');
+        function displayHours() {
+            var show = hours.value === '1';
+            locations.hidden = !show;
+            locations.disabled = !show;
+            if (save) { save.textContent = save.getAttribute(show ? 'data-hh-schedule' : 'data-hh-save'); }
+        }
+        if (hours && locations) {
+            hours.addEventListener('change', displayHours);
+            displayHours();
+        }
         function when(select, name, match, required) {
             var control = root.querySelector('#hh-' + select);
             var row = root.querySelector('[data-hh-field="' + name + '"]');

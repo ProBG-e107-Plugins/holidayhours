@@ -113,14 +113,18 @@ final class AdminScreen
                     $this->error = self::label('BAD_PERIOD');
                     return false;
                 }
-                if (empty($post['locations']) || !is_array($post['locations'])) {
+                $data['show_hours'] = self::number($post,'show_hours');
+                if (!in_array($data['show_hours'],[0,1],true)) { return false; }
+                if ($data['show_hours'] && (empty($post['locations']) || !is_array($post['locations']))) {
                     $this->error = self::label('SELECT_LOCATIONS');
                     return false;
                 }
                 $ids = [];
-                foreach ($post['locations'] as $key=>$v) { $ids[] = self::number($post['locations'],$key,1); }
+                if ($data['show_hours']) {
+                    foreach ($post['locations'] as $key=>$v) { $ids[] = self::number($post['locations'],$key,1); }
+                }
                 $saved = $this->notices->save($id,$this->language,$data,$ids);
-                if (!$id) { $url = $this->url('schedule','list',['notice'=>$saved]); }
+                if (!$id && $data['show_hours']) { $url = $this->url('schedule','list',['notice'=>$saved]); }
                 $message = 'NOTICE_SAVED';
             } elseif ($this->mode==='schedule') {
                 if ($this->action==='remove') {

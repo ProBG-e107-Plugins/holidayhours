@@ -141,7 +141,7 @@ adminCheck($create->submit($auth+['id'=>'0','title'=>'Нова локация','
 $newLocation=(string)$pdo->query('SELECT MAX(location_id) FROM test_holidayhours_location')->fetchColumn();
 $create=new AdminScreen('main','create',[]);
 $saved=$create->submit($auth+['id'=>'0','title'=>'Нова година','intro'=>'','outro'=>'','button'=>'OK',
-    'active'=>'1','priority'=>'1','start'=>'2026-12-30T12:00','end'=>'2027-01-02T18:00',
+    'active'=>'1','show_hours'=>'1','priority'=>'1','start'=>'2026-12-30T12:00','end'=>'2027-01-02T18:00',
     'clock'=>'site','timezone'=>'Europe/Sofia','locations'=>[$newLocation]]);
 adminCheck($saved && strpos($saved['url'],'mode=schedule')!==false,'Save opens calendar');
 parse_str(parse_url($saved['url'],PHP_URL_QUERY),$args);
@@ -152,7 +152,45 @@ $dayId=(string)$pdo->query('SELECT MAX(day_id) FROM test_holidayhours_day')->fet
 $context['id']=$dayId;
 $editor=new AdminScreen('schedule','edit',$context);
 adminCheck($editor->submit($auth+$context+['date'=>'2026-12-31','day_mode'=>'closed','note'=>'']),'Switch to closed');
+// Toggle the existing notice without losing its selected location or holiday.
+$edit=new AdminScreen('main','edit',['id'=>$args['notice']]);
+$base=$auth+['id'=>$args['notice'],'title'=>'Нова година','intro'=>'Само текст','outro'=>'Край','button'=>'OK',
+    'active'=>'1','priority'=>'1','start'=>'2026-12-30T12:00','end'=>'2027-01-02T18:00',
+    'clock'=>'site','timezone'=>'Europe/Sofia'];
+$at=strtotime('2026-12-31 10:00:00 UTC');
+$sitePublic=new PublicNoticeRepository($db,LanguageTables::fromE107($db),'test_');
+$original=$sitePublic->current('Bulgarian','strict',$at,$labels);
+adminCheck($original['showHours'] && count($original['locations'])===1,'Existing calendar is live');
+adminCheck(!$edit->submit($base+['show_hours'=>'2']), 'Invalid flag');
+adminCheck(!$edit->submit($base+['show_hours'=>'1']), 'Calendar requires a location');
+adminCheck($edit->submit($base+['show_hours'=>'0']), 'Hide hours without posting locations');
+$plain=$sitePublic->current('Bulgarian','strict',$at,$labels,$checks);
+adminCheck($plain['showHours']===false && $plain['locations']===[] && $plain['intro']==='Само текст' &&
+    $plain['revision']>$original['revision'] && $checks[0]['reason']==='ready','Hide calendar from public output');
+adminCheck($sitePublic->current('English','strict',$at,$labels)===null,'Text-only translation is required');
+adminCheck($sitePublic->current('English','default',$at,$labels)===$plain,'Whole text fallback');
+adminCheck($sitePublic->current('Bulgarian','strict',$plain['end'],$labels)===null,'Text expires');
+adminCheck(!$editor->submit($auth+$context+['date'=>'2026-12-31','day_mode'=>'normal','note'=>'']),'Reject stale calendar edit');
+adminCheck($edit->submit($base+['show_hours'=>'1','locations'=>[$newLocation]]),'Re-enable saved hours');
+$again=$sitePublic->current('Bulgarian','strict',$at,$labels);
+adminCheck($again['showHours'] && $again['locations']===$original['locations'],'Original calendar restored');
 $remove=new AdminScreen('schedule','remove',$context);
 adminCheck($remove->submit($auth+$context+['confirm_delete'=>'1']),'Confirm deletion');
 adminCheck((int)$pdo->query('SELECT COUNT(*) FROM test_holidayhours_day')->fetchColumn()===0,'No leftover days');
+$only = new AdminScreen('main','create',[]);
+$created = $only->submit(['id'=>'0','show_hours'=>'0']+$base);
+adminCheck($created && strpos($created['url'],'mode=main')!==false,'Text creation returns to notices');
+$plain=$sitePublic->current('Bulgarian','strict',$at,$labels);
+adminCheck($plain['locations']===[] && $plain['showHours']===false && $plain['outro']==='Край','New notice needs no location or date');
+adminCheck(strpos((new AdminScreen('main','list',[]))->render(),'Само текст')!==false,'Text indicator in list');
+
+// Simulate upgrading an existing schema in the disposable MariaDB database.
+require_once __DIR__.'/../holidayhours_setup.php';
+$setup = new holidayhours_setup();
+$pdo->exec('ALTER TABLE test_holidayhours_notice DROP COLUMN notice_show_hours');
+$setup->refresh_post();
+adminCheck((int)$pdo->query('SELECT MIN(notice_show_hours) FROM test_holidayhours_notice')->fetchColumn()===1,'Legacy notices retain schedules');
+$pdo->exec('UPDATE test_holidayhours_notice SET notice_show_hours=0 WHERE notice_id='.$plain['id']);
+$setup->refresh_post();
+adminCheck($sitePublic->current('Bulgarian','strict',$at,$labels)===$plain,'A second refresh preserves the toggle');
 echo "Admin MariaDB checks passed\n";

@@ -102,6 +102,16 @@ const server=http.createServer((req,res)=>{
         await page.reload();await dialog.waitFor();
         await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
         assert.equal((await context.cookies()).length,0,'Always mode creates no cookie');
+        payload.notice.showHours=false;
+        payload.notice.locations=[];
+        await page.reload();await dialog.waitFor();
+        assert.equal(await dialog.locator('.probg-hh-location,time').count(),0,'Text-only has no calendar');
+        assert.equal(await dialog.locator('.probg-hh-intro').textContent(),payload.notice.intro);
+        assert.equal(await dialog.locator('.probg-hh-outro').textContent(),payload.notice.outro);
+        await dialog.getByRole('button',{name:'Разбрах'}).click();await dialog.waitFor({state:'detached'});
+        await page.locator('[data-probg-hh-open]').click();await dialog.waitFor();
+        assert.equal(await dialog.locator('time').count(),0);
+        await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
         // Change eligibility between the initial load and the delayed open.
         payload=sample();payload.settings.delay_seconds=1;
         await page.reload();await page.locator('[data-probg-hh-open]').waitFor();
@@ -120,7 +130,7 @@ const server=http.createServer((req,res)=>{
             route.fulfill({json:{checks:[{reason:'location',id:5,language:'Bulgarian'}],serverUTC:'2026-12-20 10:00:00'}}));
         for (const viewport of [{width:390,height:844},{width:1366,height:768}]) {
             await admin.setViewportSize(viewport);
-            for (const key of ['main/list','main/edit','locations/list','schedule/list','schedule/edit','settings/prefs']) {
+            for (const key of ['main/list','main/create','main/edit','locations/list','schedule/list','schedule/edit','settings/prefs']) {
                 await admin.setContent('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">'+views[key]);
                 await admin.addStyleTag({path:path.join(root,'css/admin.css')});
                 await admin.addScriptTag({path:path.join(root,'js/admin.js')});
@@ -128,6 +138,16 @@ const server=http.createServer((req,res)=>{
                     await admin.locator('[data-hh-check]').click();
                     await admin.getByText('Няма активен обект за това съобщение.', {exact:false}).waitFor();
                     assert.ok((await admin.locator('[data-hh-result]').textContent()).includes('#5 Bulgarian'));
+                }
+                if(key==='main/edit'||key==='main/create') {
+                    const locations=admin.locator('[data-hh-locations]');
+                    assert.ok(await locations.isVisible());
+                    await admin.selectOption('#hh-show_hours','0');
+                    assert.ok(await locations.isHidden());
+                    if(key==='main/create') assert.equal(await admin.locator('[data-hh-save]').textContent(),'Запазване на съобщението');
+                    await admin.selectOption('#hh-show_hours','1');
+                    assert.ok(await locations.isVisible());
+                    if(key==='main/edit') assert.equal(await locations.locator('input:checked').count(),2);
                 }
                 if(key==='schedule/edit') {
                     const hours=admin.locator('#hh-intervals');

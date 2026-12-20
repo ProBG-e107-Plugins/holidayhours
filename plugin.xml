@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<e107Plugin name="ProBG Holiday Hours" lan="LAN_PLUGIN_HOLIDAYHOURS_NAME" version="0.1.0" date="2026-12-17" compatibility="2.2.1" installRequired="true">
+<e107Plugin name="ProBG Holiday Hours" lan="LAN_PLUGIN_HOLIDAYHOURS_NAME" version="0.2.0" date="2026-12-20" compatibility="2.2.1" installRequired="true">
   <author name="ProBG" url="https://probg.com" />
   <description lan="LAN_PLUGIN_HOLIDAYHOURS_DESCRIPTION">Scheduled holiday opening hours announcements.</description>
   <category>content</category>

@@ -111,7 +111,11 @@ final class NoticeRepository
                 throw new \InvalidArgumentException('Invalid localized text');
             }
         }
-        if (!$locations || count($locations) > 500) { throw new \InvalidArgumentException('Select locations'); }
+        $show = array_key_exists('show_hours',$data) ? $data['show_hours'] : 1;
+        if (!in_array($show,[0,1],true)) { throw new \InvalidArgumentException('Invalid display mode'); }
+        // Keep existing assignments and days intact while the schedule is hidden.
+        if (!$show) { $locations = []; }
+        if (($show && !$locations) || count($locations) > 500) { throw new \InvalidArgumentException('Select locations'); }
         foreach ($locations as $location) {
             if (!is_int($location) || $location <= 0) { throw new \InvalidArgumentException('Invalid location ID'); }
         }
@@ -127,27 +131,33 @@ final class NoticeRepository
         $this->query('START TRANSACTION');
         $committed=false;
         try {
-            $this->query("SELECT location_id FROM $loc WHERE location_id IN ($ids) FOR UPDATE");
-            $found=[];
-            while ($row=$this->db->fetch()) { $found[]=(int)$row['location_id']; }
-            if (count($found)!==count($locations)) { throw new \InvalidArgumentException('Unknown location'); }
+            if ($show) {
+                $this->query("SELECT location_id FROM $loc WHERE location_id IN ($ids) FOR UPDATE");
+                $found=[];
+                while ($row=$this->db->fetch()) { $found[]=(int)$row['location_id']; }
+                if (count($found)!==count($locations)) { throw new \InvalidArgumentException('Unknown location'); }
+            }
             if ($id===0) {
-                $this->query("INSERT INTO $shared (notice_active,notice_start,notice_end,notice_priority) VALUES ($active,$start,$end,$priority)");
+                $this->query("INSERT INTO $shared (notice_active,notice_show_hours,notice_start,notice_end,notice_priority) VALUES ($active,$show,$start,$end,$priority)");
                 $this->query('SELECT LAST_INSERT_ID() AS new_id'); $row=$this->db->fetch();
                 $id=(int)(isset($row['new_id'])?$row['new_id']:0);
                 if ($id<=0) { throw new \RuntimeException('Missing ID'); }
             } else {
                 $this->query("SELECT notice_id FROM $shared WHERE notice_id=$id FOR UPDATE");
                 if (!$this->db->fetch()) { throw new \InvalidArgumentException('Unknown announcement'); }
-                $this->query("SELECT day_id FROM $day WHERE notice_id=$id AND location_id NOT IN ($ids) LIMIT 1");
-                if ($this->db->fetch()) { throw new \InvalidArgumentException('Location has schedule rows'); }
-                $this->query("UPDATE $shared SET notice_active=$active,notice_start=$start,notice_end=$end,notice_priority=$priority,notice_revision=notice_revision+1 WHERE notice_id=$id");
+                if ($show) {
+                    $this->query("SELECT day_id FROM $day WHERE notice_id=$id AND location_id NOT IN ($ids) LIMIT 1");
+                    if ($this->db->fetch()) { throw new \InvalidArgumentException('Location has schedule rows'); }
+                }
+                $this->query("UPDATE $shared SET notice_active=$active,notice_show_hours=$show,notice_start=$start,notice_end=$end,notice_priority=$priority,notice_revision=notice_revision+1 WHERE notice_id=$id");
             }
             $this->query("INSERT INTO $local (notice_id,notice_language,notice_title,notice_intro,notice_outro,notice_button) VALUES ($id,$values) ON DUPLICATE KEY UPDATE notice_language=VALUES(notice_language),notice_title=VALUES(notice_title),notice_intro=VALUES(notice_intro),notice_outro=VALUES(notice_outro),notice_button=VALUES(notice_button)");
-            $this->query("DELETE FROM $rel WHERE notice_id=$id");
-            $pairs=[];
-            foreach ($locations as $location) { $pairs[]="($id,$location)"; }
-            $this->query("INSERT INTO $rel (notice_id,location_id) VALUES ".implode(',',$pairs));
+            if ($show) {
+                $this->query("DELETE FROM $rel WHERE notice_id=$id");
+                $pairs=[];
+                foreach ($locations as $location) { $pairs[]="($id,$location)"; }
+                $this->query("INSERT INTO $rel (notice_id,location_id) VALUES ".implode(',',$pairs));
+            }
             $this->query('COMMIT'); $committed=true; return $id;
         } finally { if (!$committed) { $this->db->gen('ROLLBACK'); } }
     }
