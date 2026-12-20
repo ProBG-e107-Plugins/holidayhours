@@ -25,8 +25,9 @@ function hh_public_labels_path($language)
 }
 $result=['notice'=>null];
 try {
-    if (e107::isInstalled('holidayhours') && defined('USER_AREA') && USER_AREA &&
-        (!defined('e_ADMIN_AREA')||!e_ADMIN_AREA)) {
+    // class2.php sets e_ADMIN_AREA. USER_AREA normally arrives only with the HTML header.
+    if (defined('e_ADMIN_AREA') && !e_ADMIN_AREA && (!defined('USER_AREA') || USER_AREA) &&
+        e107::isInstalled('holidayhours')) {
         $raw=e107::getPlugPref('holidayhours');
         $settings=Settings::read(is_array($raw)?$raw:[]);
         if ($settings['enabled']===1) {
