@@ -28,9 +28,14 @@ final class PublicNoticeRepository
      * Highest priority displayable announcement; fall back only as a whole.
      * Each displayed day needs an explicit localized row (an empty note is valid).
      */
-    public function current($requested,$fallback,$now,callable $hasLabels)
+    public function current($requested,$fallback,$now,callable $hasLabels, &$checks=null)
     {
-        if (!is_int($now)||$now<=0||!in_array($requested,$this->tables->languages(),true)) { return null; }
+        $diagnose = is_array($checks);
+        if ($diagnose) { $checks = []; }
+        if (!is_int($now)||$now<=0||!in_array($requested,$this->tables->languages(),true)) {
+            if ($diagnose) { $checks[] = ['reason'=>'language']; }
+            return null;
+        }
         $n=$this->name('holidayhours_notice');
         $this->query("SELECT notice_id FROM $n WHERE notice_active=1 AND notice_start<=$now AND notice_end>$now ORDER BY notice_priority DESC,notice_id DESC");
         $ids=[];
@@ -38,18 +43,32 @@ final class PublicNoticeRepository
             $id=(int)$row['notice_id'];
             if ($id>0) { $ids[]=$id; }
         }
+        if (!$ids && $diagnose) { $checks[] = ['reason'=>'period']; }
         foreach ($ids as $id) {
             foreach ($this->tables->candidates($requested,$fallback) as $language) {
-                if (!$this->tables->ready($language)||!call_user_func($hasLabels,$language)) { continue; }
-                $notice=$this->readNotice($id,$language,$now);
+                $notice=null;
+                if (!$this->tables->ready($language)) { $reason='tables'; }
+                elseif (!call_user_func($hasLabels,$language)) { $reason='labels'; }
+                else {
+                    $notice=$this->readNotice($id,$language,$now,$reason);
+                    if ($diagnose && $reason==='days') {
+                        $rel=$this->name('holidayhours_notice_location');
+                        $loc=$this->name('holidayhours_location');
+                        $this->query("SELECT l.location_id FROM $rel r JOIN $loc l ON l.location_id=r.location_id
+                            WHERE r.notice_id=$id AND l.location_active=1 LIMIT 1");
+                        if (!$this->db->fetch()) { $reason='location'; }
+                    }
+                }
+                if ($diagnose) { $checks[]=['id'=>$id,'language'=>$language,'reason'=>$reason]; }
                 if ($notice!==null) { return $notice; }
             }
         }
         return null;
     }
 
-    private function readNotice($id,$language,$now)
+    private function readNotice($id,$language,$now,&$reason)
     {
+        $reason='days';
         $n=$this->name('holidayhours_notice'); $relation=$this->name('holidayhours_notice_location');
         $l=$this->name('holidayhours_location'); $d=$this->name('holidayhours_day'); $i=$this->name('holidayhours_interval');
         $nt=$this->name($this->tables->table('holidayhours_notice_text',$language));
@@ -70,16 +89,20 @@ final class PublicNoticeRepository
             ORDER BY l.location_order,l.location_id,d.day_date,d.day_id,i.interval_start,i.interval_id");
         $result=null; $locations=[];
         while ($row=$this->db->fetch()) {
+            $reason='notice_text';
             if (!LanguageTables::isTranslated($row,'notice_language',$language) ||
-                !LanguageTables::isTranslated($row,'location_language',$language) ||
-                !LanguageTables::isTranslated($row,'day_language',$language) ||
-                !LocationRepository::validTitle($row['notice_title']) ||
-                !LocationRepository::validTitle($row['location_title']) ||
+                !LocationRepository::validTitle($row['notice_title'])) { return null; }
+            $reason='location_text';
+            if (!LanguageTables::isTranslated($row,'location_language',$language) ||
+                !LocationRepository::validTitle($row['location_title'])) { return null; }
+            $reason='day_text';
+            if (!LanguageTables::isTranslated($row,'day_language',$language) ||
                 !ScheduleRepository::validDate($row['day_date']) ||
                 !in_array($row['day_mode'],Schema::DAY_MODES,true) ||
                 !is_string($row['day_note']) || ($row['day_mode']==='text'&&trim($row['day_note'])==='')) {
                 return null;
             }
+            $reason='invalid';
             if ($result===null) {
                 $start=(int)$row['notice_start']; $end=(int)$row['notice_end']; $revision=(int)$row['notice_revision'];
                 if (!Publication::isVisible((int)$row['notice_active']===1,$start,$end,$now)||$revision<=0) { return null; }
@@ -93,6 +116,7 @@ final class PublicNoticeRepository
             if (!isset($locations[$lid]['days'][$did])) {
                 $locations[$lid]['days'][$did]=['date'=>$row['day_date'],'mode'=>$row['day_mode'],'note'=>$row['day_note'],'intervals'=>[]];
             }
+            $reason='intervals';
             if ($row['interval_start']!==null) {
                 $range=[(int)$row['interval_start'],(int)$row['interval_end']];
                 if ($row['interval_end']===null||!Publication::validInterval($range[0],$range[1])) { return null; }
@@ -113,6 +137,7 @@ final class PublicNoticeRepository
             $location['days']=array_values($location['days']);
         }
         unset($location);
+        $reason='ready';
         $result['locations']=array_values($locations);
         return $result;
     }

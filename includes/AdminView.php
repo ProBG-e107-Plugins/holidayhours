@@ -146,7 +146,16 @@ trait AdminView
             $prefs = Settings::read((array)\e107::getPlugPref('holidayhours'));
             $html = !$prefs['enabled'] ? '<div class="alert alert-info">'.self::t('DISPLAY_OFF').' '.
                 $this->link('SETTINGS','settings','prefs').'</div>' : '';
-            $html .= '<div class="hh-tools">'.$this->link('NOTICE_ADD','main','create',[],'btn-primary').' '.$this->timeSwitch().'</div>';
+            $messages = ['disabled'=>self::label('DISPLAY_OFF')];
+            foreach (['failed','ready','period','location','days','language','tables','labels','notice_text',
+                'location_text','day_text','intervals','invalid','encoding','area','installation','preferences',
+                'languages','query'] as $code) {
+                $messages[$code] = self::label('PROBE_'.strtoupper($code));
+            }
+            $url = 'public.php?hh_check=1&hh_language='.rawurlencode($this->language);
+            $html .= '<div class="hh-tools">'.$this->link('NOTICE_ADD','main','create',[],'btn-primary').' '.
+                '<a class="btn btn-sm btn-default" data-hh-check="'.self::h(json_encode($messages)).'" href="'.self::h($url).'">'.
+                self::t('PROBE_CHECK').'</a> '.$this->timeSwitch().'</div><div data-hh-result role="status" aria-live="polite"></div>';
             foreach ($notices as $id=>$n) {
                 $names = [];
                 foreach ($n['locations'] as $lid) {
