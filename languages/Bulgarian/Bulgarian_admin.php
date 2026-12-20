@@ -74,7 +74,7 @@ define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_BG', 'Фон на модала');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_TEXT', 'Цвят на текста');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_BUTTON_BG', 'Фон на бутона');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_BUTTON_TEXT', 'Цвят на текста на бутона');
-define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_COOKIE_HELP', 'Бисквитката се записва само при действително затваряне. При всяко зареждане не се записва бисквитка. Валидността не надхвърля периода на публикуване. Изберете цветове с контраст на текста поне 4.5:1. Настройте съгласие, когато е необходимо.');
+define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_COOKIE_HELP', 'При затваряне на прозореца се записва бисквитка. В режим „До края на сесията на браузъра“ изборът се запазва и в текущия раздел чрез sessionStorage. В режим „При всяко зареждане“ изборът не се запомня. Запомнянето важи най-късно до края на публикуването. Настройте съгласие, когато е необходимо. Изберете цветове с контраст на текста поне 4.5:1.');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_SHORTCODE', 'Показва бутон за ръчно отваряне при активно съобщение независимо от запомненото затваряне.');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_SAVED', 'Настройките на модала са запазени.');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_ERROR', 'Настройките не могат да бъдат запазени. Проверете стойностите и контраста на цветовете.');
