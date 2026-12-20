@@ -74,7 +74,7 @@ define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_BG', 'Modal background');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_TEXT', 'Modal text color');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_BUTTON_BG', 'Button background');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_BUTTON_TEXT', 'Button text color');
-define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_COOKIE_HELP', 'Only explicit dismissal writes a preference cookie. No cookie is written in every-page mode. Expiry never extends beyond the publication period. Use colors with at least 4.5:1 text contrast. Configure consent where required.');
+define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_COOKIE_HELP', 'Closing the popup saves a cookie. Session mode also remembers the choice in this tab using sessionStorage. Every-page mode saves nothing. Dismissals expire by the end of publication. Configure consent where required. Use a text contrast ratio of at least 4.5:1.');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_SHORTCODE', 'Shows a manual opening button while an announcement is active, regardless of remembered dismissal.');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_SAVED', 'Modal settings saved.');
 define('LAN_PLUGIN_HOLIDAYHOURS_SETTINGS_ERROR', 'Could not save settings. Check the values and color contrast.');

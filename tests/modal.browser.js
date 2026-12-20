@@ -51,6 +51,7 @@ const server=http.createServer((req,res)=>{
         const bounds=await dialog.boundingBox();
         assert.ok(bounds.width<=390&&bounds.x>=0&&bounds.y>=0,'Modal fits mobile viewport');
         assert.equal((await context.cookies()).length,0,'No cookie before dismissal');
+        assert.equal(await page.evaluate(()=>sessionStorage.length),0,'Opening alone does not save a preference');
         await page.keyboard.press('Shift+Tab');
         assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Разбрах');
         await page.keyboard.press('Tab');
@@ -60,15 +61,36 @@ const server=http.createServer((req,res)=>{
         assert.equal(await page.locator('main').getAttribute('inert'),null);
         const saved=(await context.cookies()).find(c=>c.name==='probg_holidayhours_5_lang_bulgarian');
         assert.ok(saved&&saved.expires===-1&&saved.sameSite==='Lax'&&saved.path==='/'&&!saved.httpOnly,'Session dismissal cookie');
-        await page.reload();await page.locator('[data-probg-hh-open]').waitFor();
-        assert.equal(await dialog.count(),0,'Automatic opening suppressed');
+        async function expectSuppressed(target, message) {
+            const before=calls;
+            await target.reload();
+            await target.locator('[data-probg-hh-open]').waitFor();
+            await target.waitForLoadState('networkidle');
+            assert.equal(calls-before,1,'No automatic second request after dismissal');
+            assert.equal(await target.getByRole('dialog').count(),0,message);
+        }
+        await expectSuppressed(page,'Automatic opening suppressed');
+        const other=await context.newPage();
+        await other.goto(url,{waitUntil:'networkidle'});
+        assert.equal(await other.getByRole('dialog').count(),0,'Session cookie also covers an independent tab');
+        await other.close();
+        await context.clearCookies();
+        await expectSuppressed(page,'Escape remains effective when cookies disappear');
         await page.locator('[data-probg-hh-open]').click();await dialog.waitFor();
         await dialog.getByRole('button',{name:'Разбрах'}).click();await dialog.waitFor({state:'detached'});
         assert.equal(await page.evaluate(()=>document.activeElement.hasAttribute('data-probg-hh-open')),true,'Restores manual trigger focus');
+        await context.clearCookies();
+        await expectSuppressed(page,'Confirmation remains effective after reload');
         payload.notice.revision=2;
         await page.reload();await dialog.waitFor();
         await dialog.getByRole('button',{name:'Затвори'}).click();await dialog.waitFor({state:'detached'});
-        await context.clearCookies();payload.settings.frequency='always';
+        await context.clearCookies();
+        await expectSuppressed(page,'Close button remembers the updated revision');
+        const fresh=await browser.newContext();
+        const visitor=await fresh.newPage();
+        await visitor.goto(url);await visitor.getByRole('dialog').waitFor();
+        await fresh.close();
+        payload.settings.frequency='always';
         await page.reload();await dialog.waitFor();
         await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
         assert.equal((await context.cookies()).length,0,'Always mode creates no cookie');
