@@ -93,6 +93,11 @@ try {
     $probe=json_decode(shell_exec($command.' check'),true);
     dbCheck($probe['checks'][0]['reason']==='location', 'Distinguish inactive location');
     dbCheck(json_decode(shell_exec($command.' guest'),true)===['notice'=>null], 'No leaked reason on empty response');
+    $pdo->exec("UPDATE test_holidayhours_notice SET notice_show_hours=0 WHERE notice_id=$notice");
+    $response=json_decode(shell_exec($command.' guest'),true);
+    dbCheck($response['notice']['showHours']===false && $response['notice']['locations']===[] &&
+        $response['notice']['title']===$expected['title'],'Public text only with an inactive location');
+    $pdo->exec("UPDATE test_holidayhours_notice SET notice_show_hours=1 WHERE notice_id=$notice");
     $pdo->exec("UPDATE test_holidayhours_location SET location_active=1 WHERE location_id=$location");
 } finally {
     $pdo->exec("UPDATE test_holidayhours_notice SET notice_start=100, notice_end=200 WHERE notice_id=$notice");
@@ -151,16 +156,17 @@ adminCheck($calendar->submit($auth+$context+['id'=>'0','date'=>'2026-12-31','day
 $dayId=(string)$pdo->query('SELECT MAX(day_id) FROM test_holidayhours_day')->fetchColumn();
 $context['id']=$dayId;
 $editor=new AdminScreen('schedule','edit',$context);
-adminCheck($editor->submit($auth+$context+['date'=>'2026-12-31','day_mode'=>'closed','note'=>'']),'Switch to closed');
 // Toggle the existing notice without losing its selected location or holiday.
 $edit=new AdminScreen('main','edit',['id'=>$args['notice']]);
 $base=$auth+['id'=>$args['notice'],'title'=>'Нова година','intro'=>'Само текст','outro'=>'Край','button'=>'OK',
     'active'=>'1','priority'=>'1','start'=>'2026-12-30T12:00','end'=>'2027-01-02T18:00',
     'clock'=>'site','timezone'=>'Europe/Sofia'];
 $at=strtotime('2026-12-31 10:00:00 UTC');
+// The admin fixture uses Bulgarian as its base language and English as a translation.
+$pdo->exec('CREATE TABLE test_lan_english_holidayhours_notice_text LIKE test_holidayhours_notice_text');
 $sitePublic=new PublicNoticeRepository($db,LanguageTables::fromE107($db),'test_');
 $original=$sitePublic->current('Bulgarian','strict',$at,$labels);
-adminCheck($original['showHours'] && count($original['locations'])===1,'Existing calendar is live');
+adminCheck($original['showHours'] && $original['locations'][0]['days'][0]['intervals']===[['10:00','14:00']],'Existing calendar is live');
 adminCheck(!$edit->submit($base+['show_hours'=>'2']), 'Invalid flag');
 adminCheck(!$edit->submit($base+['show_hours'=>'1']), 'Calendar requires a location');
 adminCheck($edit->submit($base+['show_hours'=>'0']), 'Hide hours without posting locations');
@@ -174,6 +180,7 @@ adminCheck(!$editor->submit($auth+$context+['date'=>'2026-12-31','day_mode'=>'no
 adminCheck($edit->submit($base+['show_hours'=>'1','locations'=>[$newLocation]]),'Re-enable saved hours');
 $again=$sitePublic->current('Bulgarian','strict',$at,$labels);
 adminCheck($again['showHours'] && $again['locations']===$original['locations'],'Original calendar restored');
+adminCheck($editor->submit($auth+$context+['date'=>'2026-12-31','day_mode'=>'closed','note'=>'']),'Switch to closed');
 $remove=new AdminScreen('schedule','remove',$context);
 adminCheck($remove->submit($auth+$context+['confirm_delete'=>'1']),'Confirm deletion');
 adminCheck((int)$pdo->query('SELECT COUNT(*) FROM test_holidayhours_day')->fetchColumn()===0,'No leftover days');
