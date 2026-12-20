@@ -103,7 +103,7 @@ final class LocationRepository
             $notices = $this->name('holidayhours_notice');
             $relations = $this->name('holidayhours_notice_location');
             $this->query("UPDATE $notices n INNER JOIN $relations r ON r.notice_id=n.notice_id
-                SET n.notice_revision=n.notice_revision+1 WHERE r.location_id=$id");
+                SET n.notice_revision=n.notice_revision+1 WHERE r.location_id=$id AND n.notice_show_hours=1");
             $this->query('COMMIT');
             $committed = true;
             return $id;

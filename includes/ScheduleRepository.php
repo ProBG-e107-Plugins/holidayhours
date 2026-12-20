@@ -123,7 +123,7 @@ final class ScheduleRepository
     {
         $n=$this->name('holidayhours_notice'); $rel=$this->name('holidayhours_notice_location');
         $day=$this->name('holidayhours_day');
-        $this->query("SELECT notice_id FROM $n WHERE notice_id=$notice FOR UPDATE");
+        $this->query("SELECT notice_id FROM $n WHERE notice_id=$notice AND notice_show_hours=1 FOR UPDATE");
         if (!$this->db->fetch()) { throw new \InvalidArgumentException('Unknown notice'); }
         $this->query("SELECT location_id FROM $rel WHERE notice_id=$notice AND location_id=$location");
         if (!$this->db->fetch()) { throw new \InvalidArgumentException('Location not assigned'); }

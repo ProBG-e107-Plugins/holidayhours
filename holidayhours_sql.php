@@ -3,6 +3,7 @@
 CREATE TABLE `holidayhours_notice` (
   `notice_id` int unsigned NOT NULL AUTO_INCREMENT,
   `notice_active` tinyint unsigned NOT NULL DEFAULT '0',
+  `notice_show_hours` tinyint unsigned NOT NULL DEFAULT '1',
   `notice_start` int unsigned NOT NULL DEFAULT '0',
   `notice_end` int unsigned NOT NULL DEFAULT '0',
   `notice_priority` int NOT NULL DEFAULT '0',

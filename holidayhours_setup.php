@@ -18,6 +18,19 @@ class holidayhours_setup
         $this->addMissingDefaults();
     }
 
+    // Git pulls use refresh, which skips the normal e107 XML table upgrade.
+    public function refresh_post()
+    {
+        $db = e107::getDb();
+        $table = '`'.MPREFIX.'holidayhours_notice`';
+        $checked = $db->gen("SHOW COLUMNS FROM $table WHERE Field='notice_show_hours'");
+        if ($checked !== false && $db->fetch()) { return; }
+        if ($checked === false || $db->gen("ALTER TABLE $table ADD COLUMN `notice_show_hours` tinyint unsigned NOT NULL DEFAULT '1' AFTER `notice_active`") === false) {
+            e107::lan('holidayhours','admin',true);
+            e107::getMessage()->addError(LAN_PLUGIN_HOLIDAYHOURS_UPDATE_ERROR);
+        }
+    }
+
     private function addMissingDefaults()
     {
         $config = e107::getPlugConfig('holidayhours');

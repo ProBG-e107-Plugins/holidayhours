@@ -8,6 +8,11 @@ const payload={
     labels:{title:'Holiday hours'}
 };
 assert.ok(modal.eligible(payload,100));
+const plain={...payload,notice:{...payload.notice,showHours:false,locations:[]}};
+assert.ok(modal.eligible(plain,100));
+assert.ok(!modal.eligible({...plain,notice:{...plain.notice,showHours:true}},100));
+assert.ok(!modal.eligible({...plain,notice:{...plain.notice,showHours:0}},100));
+assert.ok(!modal.eligible(plain,200));
 assert.ok(!modal.eligible(payload,99));
 assert.ok(!modal.eligible(payload,200));
 assert.ok(!modal.eligible({...payload,settings:{...payload.settings,enabled:0}},150));

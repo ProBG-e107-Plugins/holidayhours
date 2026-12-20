@@ -48,7 +48,9 @@ trait AdminView
     private function finish($label,$danger=false)
     {
         $cancel = $this->mode==='settings' ? '' : $this->link('CANCEL',$this->mode,'list',$this->scope());
-        return '<div class="buttons-bar center"><button type="submit" class="btn '.($danger?'btn-danger':'btn-primary').'">'.
+        $labels = $this->mode==='main' && $this->action==='create'
+            ? ' data-hh-save="'.self::t('NOTICE_SAVE').'" data-hh-schedule="'.self::t('SAVE_SCHEDULE').'"' : '';
+        return '<div class="buttons-bar center"><button type="submit"'.$labels.' class="btn '.($danger?'btn-danger':'btn-primary').'">'.
             self::t($label).'</button> '.$cancel.'</div></form>';
     }
 
@@ -138,9 +140,6 @@ trait AdminView
 
     private function noticeScreen($notices,$places)
     {
-        if (!$places) {
-            return self::alert('FIRST_LOCATION').$this->link('LOCATION_ADD','locations','create',[],'btn-primary');
-        }
         if ($this->action==='list') {
             $rows = [];
             $prefs = Settings::read((array)\e107::getPlugPref('holidayhours'));
@@ -156,7 +155,9 @@ trait AdminView
             $html .= '<div class="hh-tools">'.$this->link('NOTICE_ADD','main','create',[],'btn-primary').' '.
                 '<a class="btn btn-sm btn-default" data-hh-check="'.self::h(json_encode($messages)).'" href="'.self::h($url).'">'.
                 self::t('PROBE_CHECK').'</a> '.$this->timeSwitch().'</div><div data-hh-result role="status" aria-live="polite"></div>';
+            if (!$places) { $html .= $this->link('LOCATION_ADD','locations','create'); }
             foreach ($notices as $id=>$n) {
+                $show = !isset($n['notice_show_hours']) || (int)$n['notice_show_hours']===1;
                 $names = [];
                 foreach ($n['locations'] as $lid) {
                     if (isset($places[$lid])) { $names[] = self::h(self::title($places[$lid]['location_title'],$lid)); }
@@ -166,17 +167,20 @@ trait AdminView
                     $date = NoticeRepository::formatLocal((int)$n['notice_'.$k],$this->zone);
                     $dates[] = '<time datetime="'.self::h($date).'">'.self::h(str_replace('T',' ',$date)).'</time>';
                 }
-                $rows[] = [self::h(self::title($n['notice_title'],$id)),implode('<br>',$dates),implode(', ',$names),
+                $rows[] = [self::h(self::title($n['notice_title'],$id)),implode('<br>',$dates),$show ? implode(', ',$names) : self::t('TEXT_ONLY'),
                     (int)$n['notice_priority'],$this->status($n['notice_active']),
-                    $this->link('EDIT','main','edit',['id'=>$id]).' '.$this->link('SCHEDULE','schedule','list',['notice'=>$id],'btn-primary')];
+                    $this->link('EDIT','main','edit',['id'=>$id]).
+                    ($show ? ' '.$this->link('SCHEDULE','schedule','list',['notice'=>$id],'btn-primary') : '')];
             }
             return $html.$this->listing(['NOTICE_TITLE','PERIOD','LOCATIONS','NOTICE_PRIORITY','STATUS','ACTIONS'],$rows,'NO_NOTICES');
         }
         if ($this->id && !isset($notices[$this->id])) { return self::alert('NOT_FOUND'); }
         $n = $this->id ? $notices[$this->id] : ['notice_title'=>'','notice_intro'=>'','notice_outro'=>'','notice_button'=>'',
             'notice_start'=>0,'notice_end'=>0,'notice_active'=>0,'notice_priority'=>0,'locations'=>[]];
+        $show = isset($n['notice_show_hours']) ? (int)$n['notice_show_hours'] : (int)!empty($places);
         $html = $this->form().self::section('CONTENT',
             $this->input('title','NOTICE_TITLE',$n['notice_title'],'text','required maxlength="255"').
+            $this->select('show_hours','SHOW_HOURS',$show,[LAN_NO,LAN_YES]).
             $this->input('intro','NOTICE_INTRO',$n['notice_intro'],'textarea','maxlength="16000"').
             $this->input('outro','NOTICE_OUTRO',$n['notice_outro'],'textarea','maxlength="16000"').
             $this->input('button','NOTICE_BUTTON',$n['notice_button'],'text','maxlength="100"'));
@@ -187,19 +191,26 @@ trait AdminView
         $period .= $this->input('priority','NOTICE_PRIORITY',$n['notice_priority'],'number','min="0" max="2147483647" required').
             $this->select('active','NOTICE_ACTIVE',$n['notice_active'],[LAN_NO,LAN_YES]);
         $html .= self::section('PUBLICATION',$period);
-        $selected = $this->submitted ? (isset($this->submitted['locations'])?(array)$this->submitted['locations']:[]) : $n['locations'];
-        $html .= '<fieldset><legend>'.self::t('LOCATIONS').'</legend><div class="hh-places">';
+        $selected = $this->submitted && $this->value('show_hours')==='1'
+            ? (isset($this->submitted['locations'])?(array)$this->submitted['locations']:[]) : $n['locations'];
+        $html .= '<fieldset data-hh-locations><legend>'.self::t('LOCATIONS').'</legend>';
+        if (!$places) { $html .= self::alert('FIRST_LOCATION').$this->link('LOCATION_ADD','locations','create'); }
+        $html .= '<div class="hh-places">';
         foreach ($places as $lid=>$p) {
             $checked = in_array($lid,$selected,true) || in_array((string)$lid,$selected,true);
             $html .= '<label><input type="checkbox" name="locations[]" value="'.$lid.'"'.($checked?' checked':'').'> '.
                 self::h(self::title($p['location_title'],$lid)).($p['location_active']?'':' ('.self::t('INACTIVE').')').'</label>';
         }
-        return $html.'</div></fieldset>'.$this->finish($this->id?'NOTICE_SAVE':'SAVE_SCHEDULE');
+        $save = !$this->id && (int)$this->value('show_hours',$show)===1 ? 'SAVE_SCHEDULE' : 'NOTICE_SAVE';
+        return $html.'</div></fieldset>'.$this->finish($save);
     }
 
     private function calendar($notices,$places)
     {
         if (!$places) { return self::alert('FIRST_LOCATION').$this->link('LOCATION_ADD','locations','create',[],'btn-primary'); }
+        $notices = array_filter($notices, static function($notice) {
+            return !isset($notice['notice_show_hours']) || (int)$notice['notice_show_hours']===1;
+        });
         if (!$notices) { return self::alert('DAY_SELECT').$this->link('NOTICE_ADD','main','create',[],'btn-primary'); }
         if ($this->action==='list' && !isset($this->query['notice'])) { $this->notice = key($notices); }
         if (!isset($notices[$this->notice])) { return self::alert('NOT_FOUND').$this->link('NOTICES','main'); }

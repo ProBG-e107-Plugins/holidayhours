@@ -37,20 +37,20 @@ final class PublicNoticeRepository
             return null;
         }
         $n=$this->name('holidayhours_notice');
-        $this->query("SELECT notice_id FROM $n WHERE notice_active=1 AND notice_start<=$now AND notice_end>$now ORDER BY notice_priority DESC,notice_id DESC");
+        $this->query("SELECT * FROM $n WHERE notice_active=1 AND notice_start<=$now AND notice_end>$now ORDER BY notice_priority DESC,notice_id DESC");
         $ids=[];
         while ($row=$this->db->fetch()) {
             $id=(int)$row['notice_id'];
-            if ($id>0) { $ids[]=$id; }
+            if ($id>0) { $ids[$id]=!isset($row['notice_show_hours']) || (int)$row['notice_show_hours']!==0; }
         }
         if (!$ids && $diagnose) { $checks[] = ['reason'=>'period']; }
-        foreach ($ids as $id) {
+        foreach ($ids as $id=>$show) {
             foreach ($this->tables->candidates($requested,$fallback) as $language) {
                 $notice=null;
-                if (!$this->tables->ready($language)) { $reason='tables'; }
+                if ($show ? !$this->tables->ready($language) : !$this->tables->table('holidayhours_notice_text',$language)) { $reason='tables'; }
                 elseif (!call_user_func($hasLabels,$language)) { $reason='labels'; }
                 else {
-                    $notice=$this->readNotice($id,$language,$now,$reason);
+                    $notice=$this->readNotice($id,$language,$now,$show,$reason);
                     if ($diagnose && $reason==='days') {
                         $rel=$this->name('holidayhours_notice_location');
                         $loc=$this->name('holidayhours_location');
@@ -66,32 +66,45 @@ final class PublicNoticeRepository
         return null;
     }
 
-    private function readNotice($id,$language,$now,&$reason)
+    private function readNotice($id,$language,$now,$show,&$reason)
     {
         $reason='days';
         $n=$this->name('holidayhours_notice'); $relation=$this->name('holidayhours_notice_location');
         $l=$this->name('holidayhours_location'); $d=$this->name('holidayhours_day'); $i=$this->name('holidayhours_interval');
         $nt=$this->name($this->tables->table('holidayhours_notice_text',$language));
-        $lt=$this->name($this->tables->table('holidayhours_location_text',$language));
-        $dt=$this->name($this->tables->table('holidayhours_day_text',$language));
-        $this->query("SELECT n.notice_id,n.notice_active,n.notice_start,n.notice_end,n.notice_revision,
-            nt.notice_language,nt.notice_title,nt.notice_intro,nt.notice_outro,nt.notice_button,
-            l.location_id,lt.location_language,lt.location_title,d.day_id,d.day_date,d.day_mode,
-            dt.day_language,dt.day_note,i.interval_start,i.interval_end
-            FROM $n n JOIN $relation r ON r.notice_id=n.notice_id
-            JOIN $l l ON l.location_id=r.location_id AND l.location_active=1
-            JOIN $d d ON d.notice_id=n.notice_id AND d.location_id=l.location_id
-            LEFT JOIN $nt nt ON nt.notice_id=n.notice_id
-            LEFT JOIN $lt lt ON lt.location_id=l.location_id
-            LEFT JOIN $dt dt ON dt.day_id=d.day_id
-            LEFT JOIN $i i ON i.day_id=d.day_id
-            WHERE n.notice_id=$id AND n.notice_active=1 AND n.notice_start<=$now AND n.notice_end>$now
-            ORDER BY l.location_order,l.location_id,d.day_date,d.day_id,i.interval_start,i.interval_id");
+        $fields=$joins=$order='';
+        if ($show) {
+            $lt=$this->name($this->tables->table('holidayhours_location_text',$language));
+            $dt=$this->name($this->tables->table('holidayhours_day_text',$language));
+            $fields=',l.location_id,lt.location_language,lt.location_title,d.day_id,d.day_date,d.day_mode,
+                dt.day_language,dt.day_note,i.interval_start,i.interval_end';
+            $joins="JOIN $relation r ON r.notice_id=n.notice_id
+                JOIN $l l ON l.location_id=r.location_id AND l.location_active=1
+                JOIN $d d ON d.notice_id=n.notice_id AND d.location_id=l.location_id
+                LEFT JOIN $lt lt ON lt.location_id=l.location_id
+                LEFT JOIN $dt dt ON dt.day_id=d.day_id
+                LEFT JOIN $i i ON i.day_id=d.day_id";
+            $order='ORDER BY l.location_order,l.location_id,d.day_date,d.day_id,i.interval_start,i.interval_id';
+        }
+        $this->query("SELECT n.*,nt.notice_language,nt.notice_title,nt.notice_intro,nt.notice_outro,nt.notice_button $fields
+            FROM $n n LEFT JOIN $nt nt ON nt.notice_id=n.notice_id $joins
+            WHERE n.notice_id=$id AND n.notice_active=1 AND n.notice_start<=$now AND n.notice_end>$now $order");
         $result=null; $locations=[];
         while ($row=$this->db->fetch()) {
             $reason='notice_text';
             if (!LanguageTables::isTranslated($row,'notice_language',$language) ||
                 !LocationRepository::validTitle($row['notice_title'])) { return null; }
+            $reason='invalid';
+            if ($result===null) {
+                // A concurrent edit must not expose a newly hidden schedule.
+                if ($show !== (!isset($row['notice_show_hours']) || (int)$row['notice_show_hours']!==0)) { return null; }
+                $start=(int)$row['notice_start']; $end=(int)$row['notice_end']; $revision=(int)$row['notice_revision'];
+                if (!Publication::isVisible((int)$row['notice_active']===1,$start,$end,$now)||$revision<=0) { return null; }
+                $result=['id'=>$id,'start'=>$start,'end'=>$end,'revision'=>$revision,'language'=>$language,
+                    'title'=>$row['notice_title'],'intro'=>(string)$row['notice_intro'],'outro'=>(string)$row['notice_outro'],
+                    'button'=>(string)$row['notice_button'],'showHours'=>$show];
+                if (!$show) { break; }
+            }
             $reason='location_text';
             if (!LanguageTables::isTranslated($row,'location_language',$language) ||
                 !LocationRepository::validTitle($row['location_title'])) { return null; }
@@ -103,13 +116,6 @@ final class PublicNoticeRepository
                 return null;
             }
             $reason='invalid';
-            if ($result===null) {
-                $start=(int)$row['notice_start']; $end=(int)$row['notice_end']; $revision=(int)$row['notice_revision'];
-                if (!Publication::isVisible((int)$row['notice_active']===1,$start,$end,$now)||$revision<=0) { return null; }
-                $result=['id'=>$id,'start'=>$start,'end'=>$end,'revision'=>$revision,'language'=>$language,
-                    'title'=>$row['notice_title'],'intro'=>(string)$row['notice_intro'],'outro'=>(string)$row['notice_outro'],
-                    'button'=>(string)$row['notice_button']];
-            }
             $lid=(int)$row['location_id']; $did=(int)$row['day_id'];
             if ($lid<=0||$did<=0) { return null; }
             if (!isset($locations[$lid])) { $locations[$lid]=['title'=>$row['location_title'],'days'=>[]]; }

@@ -93,6 +93,10 @@ adminCheck(!$bad->submit(['e-token'=>e_TOKEN,'language'=>'Bulgarian','id'=>'0','
 adminCheck(strpos($bad->render(),'A &amp; B')!==false,'Retain failed submission');
 adminCheck(e107::$database->writes===0,'Invalid requests must not write');
 e107::$database->empty=true;
-adminCheck(strpos((new AdminScreen('main','list',[]))->render(),'mode=locations&amp;action=create')!==false,'First location');
+$emptyList=(new AdminScreen('main','list',[]))->render();
+adminCheck(strpos($emptyList,'mode=locations&amp;action=create')!==false,'First location');
+adminCheck(strpos($emptyList,'mode=main&amp;action=create')!==false,'Allow a notice before creating locations');
+$emptyCreate=(new AdminScreen('main','create',[]))->render();
+adminCheck(strpos($emptyCreate,'name="show_hours" id="hh-show_hours"><option value="0" selected')!==false,'Default to text if no locations exist');
 if (isset($argv[1]) && $argv[1]==='--json') { echo json_encode($views); }
 else { echo "Admin screen tests passed\n"; }

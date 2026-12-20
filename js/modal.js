@@ -10,7 +10,8 @@
         return !!(n && payload.settings && payload.settings.enabled === 1 &&
             Number.isSafeInteger(n.id) && n.id > 0 && Number.isSafeInteger(n.revision) && n.revision > 0 &&
             Number.isSafeInteger(n.start) && Number.isSafeInteger(n.end) && n.start <= now && now < n.end &&
-            typeof n.title === 'string' && Array.isArray(n.locations) && n.locations.length && payload.labels);
+            typeof n.title === 'string' && Array.isArray(n.locations) &&
+            (n.showHours === false || n.locations.length) && payload.labels);
     }
     function dismissalConfig(p) {
         return {id:p.notice.id,revision:p.notice.revision,end:p.notice.end,language:p.requestedLanguage,
@@ -112,7 +113,7 @@
             use.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',sprite.href+'#close');
             svg.appendChild(use);close.appendChild(svg);heading.appendChild(title);heading.appendChild(close);panel.appendChild(heading);
             if(n.intro){panel.appendChild(el('p','probg-hh-intro',n.intro));}
-            n.locations.forEach(function(location){
+            (n.showHours === false ? [] : n.locations).forEach(function(location){
                 var section=el('section','probg-hh-location');
                 section.appendChild(el('h3','',location.title));
                 var days=el('ul','probg-hh-days');

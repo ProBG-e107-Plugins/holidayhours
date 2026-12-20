@@ -20,6 +20,7 @@ echo "Settings tests passed\n";
 
 // Model the e107 setup hooks and the XML preference step used by Plugin Manager.
 define('e107_INIT', true);
+define('MPREFIX','test_');
 require_once __DIR__.'/../holidayhours_setup.php';
 
 class HolidayHoursTestConfig
@@ -42,6 +43,12 @@ class HolidayHoursTestConfig
 class e107
 {
     public static $config;
+    public static function getDb() { return new self(); }
+    public function gen($sql) {
+        checkSettings(strpos($sql,'SHOW COLUMNS')===0, 'No schema write on a current installation');
+        return 1;
+    }
+    public function fetch() { return ['Field'=>'notice_show_hours']; }
     public static function getPlugConfig($name) {
         checkSettings($name === 'holidayhours', 'Use the plugin preference namespace');
         return self::$config;
