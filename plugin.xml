@@ -8,19 +8,6 @@
   <adminLinks>
     <link url="admin_config.php" description="Configure Holiday Hours" icon="images/icon_32.png" iconSmall="images/icon_16.png" primary="true" perm="admin">LAN_CONFIGURE</link>
   </adminLinks>
-  <pluginPrefs>
-    <pref name="enabled">0</pref>
-    <pref name="frequency">session</pref>
-    <pref name="frequency_hours">24</pref>
-    <pref name="reopen_on_revision">1</pref>
-    <pref name="dismissal_per_language">1</pref>
-    <pref name="delay_seconds">1</pref>
-    <pref name="missing_translation">strict</pref>
-    <pref name="modal_width">640</pref>
-    <pref name="modal_background">#ffffff</pref>
-    <pref name="modal_text">#1f2937</pref>
-    <pref name="button_background">#1d4ed8</pref>
-    <pref name="button_text">#ffffff</pref>
-  </pluginPrefs>
+  <!-- Keep editable defaults in Settings::DEFAULTS. e107 refresh overwrites preferences declared here. -->
 </e107Plugin>
 
