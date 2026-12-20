@@ -43,6 +43,11 @@ const server=http.createServer((req,res)=>{
         await page.goto(url);
         const dialog=page.getByRole('dialog');
         await dialog.waitFor();
+        async function checkPanelFocus(panel) {
+            assert.ok(await panel.evaluate(el=>document.activeElement===el),'Focus starts on the dialog');
+            assert.equal(await panel.evaluate(el=>getComputedStyle(el).outlineStyle),'none','No outer focus ring');
+        }
+        await checkPanelFocus(dialog);
         assert.equal(await dialog.getByRole('heading',{name:'Празнично работно време'}).count(),1);
         assert.equal(await dialog.locator('img').count(),0,'Text input never becomes HTML');
         assert.equal(await dialog.locator('time').count(),2);
@@ -54,8 +59,10 @@ const server=http.createServer((req,res)=>{
         assert.equal(await page.evaluate(()=>sessionStorage.length),0,'Opening alone does not save a preference');
         await page.keyboard.press('Shift+Tab');
         assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Разбрах');
+        assert.equal(await page.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle),'solid');
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Затвори');
+        assert.equal(await page.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle),'solid');
         await page.keyboard.press('Escape');
         await dialog.waitFor({state:'detached'});
         assert.equal(await page.locator('main').getAttribute('inert'),null);
@@ -89,6 +96,7 @@ const server=http.createServer((req,res)=>{
         const fresh=await browser.newContext();
         const visitor=await fresh.newPage();
         await visitor.goto(url);await visitor.getByRole('dialog').waitFor();
+        await checkPanelFocus(visitor.getByRole('dialog'));
         await fresh.close();
         payload.settings.frequency='always';
         await page.reload();await dialog.waitFor();

@@ -1,6 +1,7 @@
 .probg-hh-trigger[hidden],.probg-hh-overlay[hidden]{display:none!important}
 .probg-hh-overlay{position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
 .probg-hh-panel{box-sizing:border-box;width:100%;max-width:var(--hh-width,640px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;background:var(--hh-bg,#fff);color:var(--hh-text,#1f2937);border-radius:16px;padding:24px;box-shadow:0 12px 50px rgba(0,0,0,.25);font:inherit;text-align:start;position:relative}
+.probg-hh-panel:focus{outline:none}
 .probg-hh-panel *{box-sizing:border-box}
 .probg-hh-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
 .probg-hh-heading h2{color:inherit;font-weight:700;font-size:1.5rem;line-height:1.25;margin:0;overflow-wrap:anywhere}
