@@ -61,6 +61,34 @@ dbCheck($fallback['language']==='English' && $fallback['locations'][0]['title']=
 $notices->save($notice,'Bulgarian',['active'=>1,'start'=>100,'end'=>200,'priority'=>0,'title'=>'Празници','intro'=>'','outro'=>'','button'=>''],[$location]);
 $shown=$public->current('Bulgarian','strict',150,$labels);
 dbCheck($shown['language']==='Bulgarian' && $shown['locations'][0]['days'][0]['note']==='Празнично #1','Complete translated notice');
+
+// Run the actual standalone script in a separate process because it calls exit.
+$site = sys_get_temp_dir().'/hh-'.bin2hex(openssl_random_pseudo_bytes(12));
+$plugin = $site.'/e107_plugins/holidayhours';
+dbCheck(mkdir($plugin, 0700, true), 'Create temporary plugin directory');
+try {
+    copy(__DIR__.'/endpoint_bootstrap.php', $site.'/class2.php');
+    copy(__DIR__.'/../public.php', $plugin.'/public.php');
+    symlink(realpath(__DIR__.'/../includes'), $plugin.'/includes');
+    symlink(realpath(__DIR__.'/../languages'), $plugin.'/languages');
+    $now = time();
+    $pdo->exec("UPDATE test_holidayhours_notice SET notice_start=$now-60, notice_end=$now+600 WHERE notice_id=$notice");
+    $expected = $public->current('Bulgarian', 'strict', $now, $labels);
+    $command = escapeshellarg(PHP_BINARY).' '.escapeshellarg($plugin.'/public.php');
+    $response = json_decode(shell_exec($command.' public'), true);
+    dbCheck(isset($response['notice']) && $response['notice'] === $expected &&
+        $response['requestedLanguage'] === 'Bulgarian', 'Standalone Bulgarian endpoint without an HTML header');
+    dbCheck(json_decode(shell_exec($command.' admin'), true) === ['notice'=>null], 'Exclude admin requests');
+} finally {
+    $pdo->exec("UPDATE test_holidayhours_notice SET notice_start=100, notice_end=200 WHERE notice_id=$notice");
+    unlink($plugin.'/languages');
+    unlink($plugin.'/includes');
+    unlink($plugin.'/public.php');
+    unlink($site.'/class2.php');
+    rmdir($plugin);
+    rmdir($site.'/e107_plugins');
+    rmdir($site);
+}
 $extra=$schedules->save($notice,$location,0,'English','2026-12-26','text','By appointment',[]);
 dbCheck($public->current('Bulgarian','strict',150,$labels)===null,'Missing day translation hides whole notice');
 $schedules->delete($notice,$location,$extra);
