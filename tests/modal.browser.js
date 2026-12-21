@@ -63,7 +63,32 @@ const server=http.createServer((req,res)=>{
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Затвори');
         assert.equal(await page.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle),'solid');
+        // A cookie banner may be injected after the modal opens and sit above it.
+        await page.evaluate(()=>{
+            const accept=document.createElement('button');
+            accept.id='cookie-accept';accept.textContent='Приемам бисквитките';
+            accept.style.cssText='position:fixed;top:0;left:0;z-index:20001';
+            accept.addEventListener('click',()=>{
+                document.cookie='fixture_cookie_consent=accepted; Path=/';
+                accept.remove();
+            });
+            document.body.appendChild(accept);
+        });
+        await page.locator('#cookie-accept').click();
+        assert.ok((await context.cookies()).some(c=>c.name==='fixture_cookie_consent'),'Cookie banner actually accepted');
+        assert.ok(await dialog.isVisible(),'Accepting cookies must not close the announcement');
+        // Clicking the dimmed backdrop must not dismiss the announcement either.
+        await page.locator('.probg-hh-overlay').click({position:{x:2,y:2}});
+        assert.ok(await dialog.isVisible(),'Backdrop click must not close the announcement');
         await page.keyboard.press('Escape');
+        assert.ok(await dialog.isVisible(),'Escape must not close the announcement');
+        assert.ok(!(await context.cookies()).some(c=>c.name.startsWith('probg_holidayhours_')),'Outside interactions must not store a dismissal cookie');
+        assert.equal(await page.evaluate(()=>sessionStorage.length),0,'Outside interactions must not store a session dismissal');
+        await page.reload();await dialog.waitFor();
+        await context.clearCookies();
+        // Keyboard activation of an explicit close button remains accessible.
+        await dialog.getByRole('button',{name:'Затвори'}).focus();
+        await page.keyboard.press('Enter');
         await dialog.waitFor({state:'detached'});
         assert.equal(await page.locator('main').getAttribute('inert'),null);
         const saved=(await context.cookies()).find(c=>c.name==='probg_holidayhours_5_lang_bulgarian');
@@ -82,7 +107,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await other.getByRole('dialog').count(),0,'Session cookie also covers an independent tab');
         await other.close();
         await context.clearCookies();
-        await expectSuppressed(page,'Escape remains effective when cookies disappear');
+        await expectSuppressed(page,'Close button remains effective when cookies disappear');
         await page.locator('[data-probg-hh-open]').click();await dialog.waitFor();
         await dialog.getByRole('button',{name:'Разбрах'}).click();await dialog.waitFor({state:'detached'});
         assert.equal(await page.evaluate(()=>document.activeElement.hasAttribute('data-probg-hh-open')),true,'Restores manual trigger focus');
@@ -100,7 +125,7 @@ const server=http.createServer((req,res)=>{
         await fresh.close();
         payload.settings.frequency='always';
         await page.reload();await dialog.waitFor();
-        await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
+        await dialog.getByRole('button',{name:'Затвори'}).click();await dialog.waitFor({state:'detached'});
         assert.equal((await context.cookies()).length,0,'Always mode creates no cookie');
         payload.notice.showHours=false;
         payload.notice.locations=[];
@@ -111,7 +136,7 @@ const server=http.createServer((req,res)=>{
         await dialog.getByRole('button',{name:'Разбрах'}).click();await dialog.waitFor({state:'detached'});
         await page.locator('[data-probg-hh-open]').click();await dialog.waitFor();
         assert.equal(await dialog.locator('time').count(),0);
-        await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
+        await dialog.getByRole('button',{name:'Разбрах'}).click();await dialog.waitFor({state:'detached'});
         // Change eligibility between the initial load and the delayed open.
         payload=sample();payload.settings.delay_seconds=1;
         await page.reload();await page.locator('[data-probg-hh-open]').waitFor();
