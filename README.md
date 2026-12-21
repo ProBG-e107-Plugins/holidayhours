@@ -15,6 +15,8 @@ The setting applies to every translation of this announcement. Edit one record a
 
 The plugin keeps admin_config.php as its entry point. Previous admin GET bookmarks redirect to the corresponding screen. Reload old forms before editing. Administration still requires a main administrator. No database migration or reinstall is needed for this UI change.
 
+The public announcement can be dismissed only using its own close or confirmation button, including keyboard activation. Escape, clicking outside the panel or accepting cookies must not dismiss it or save a dismissal preference.
+
 ## Updating from e107
 Plugin Manager runs a refresh after a Git pull. e107 overwrites preferences listed in `plugin.xml` during that step. Keep editable defaults in `Settings::DEFAULTS` only. Installation and version upgrades add missing keys through `holidayhours_setup.php`. Refresh leaves saved values untouched.
 

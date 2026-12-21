@@ -135,7 +135,8 @@
             var confirm=el('button','probg-hh-confirm',n.button||labels.ok);confirm.type='button';panel.appendChild(confirm);
             overlay.appendChild(panel);
             function keydown(event){
-                if(event.key==='Escape'){event.preventDefault();event.stopPropagation();endModal(true);}
+                // Only the two explicit buttons may dismiss the announcement.
+                if(event.key==='Escape'){event.preventDefault();event.stopPropagation();}
                 else if(event.key==='Tab'){
                     var first=close,last=confirm;
                     if(event.shiftKey && (doc.activeElement===first||doc.activeElement===panel||!panel.contains(doc.activeElement))){
@@ -158,7 +159,6 @@
             doc.addEventListener('keydown',keydown,true);doc.addEventListener('focusin',focusin,true);
             close.addEventListener('click',function(){endModal(true);});
             confirm.addEventListener('click',function(){endModal(true);});
-            overlay.addEventListener('click',function(e){if(e.target===overlay){endModal(true);}});
             checkExpiry();
         }
         function manualOpen(e) {
